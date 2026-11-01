@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Wheat, Sprout, ChevronDown, Languages, Check, Coins, Settings } from "lucide-react";
+import { Wheat, Sprout, ChevronDown, Languages, Check, Coins, Settings, Gamepad2 } from "lucide-react";
 import Logo from "./Logo";
 import { useLanguage, languages } from "../contexts/LanguageContext";
 
@@ -28,12 +28,14 @@ export default function Navbar() {
   }, []);
 
   const navLinks = [
+    { name: "เกมจำลองรถดำนา", href: "#simulator", id: "simulator" },
     { name: t.about, href: "#about", id: "about" },
     { name: t.units, href: "#units", id: "units" },
     { name: t.env, href: "#env", id: "env" },
   ];
 
   const dashboardLinks = [
+    { name: "เกมจำลองการขับรถดำนา (Simulator)", href: "https://ricenurserycenter.mekongsinsup.com/simulator.html", icon: <Gamepad2 size={16} /> },
     { name: t.seedlingCenter, href: "/dashboard/seedling", icon: <Sprout size={16} /> },
     { name: t.riceMill, href: "/dashboard/mill", icon: <Wheat size={16} /> },
     { name: "จัดการข้อมูลสีข้าว", href: "https://mekong-ricemill-by-claud.web.app/admin", icon: <Settings size={16} /> },
@@ -78,7 +80,7 @@ export default function Navbar() {
           </button>
           
           {showDashboardDropdown && (
-            <div className="absolute top-full right-0 mt-1 w-48 bg-white border border-border shadow-xl rounded-xl overflow-hidden py-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="absolute top-full right-0 mt-1 w-72 bg-white border border-border shadow-2xl rounded-2xl overflow-hidden py-2 animate-in fade-in slide-in-from-top-2 duration-200 z-50">
               {dashboardLinks.map((sub) => {
                 const isExternal = sub.href.startsWith("http");
                 if (isExternal) {

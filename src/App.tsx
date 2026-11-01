@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import Navbar from "./components/Navbar";
 import BusinessLifecyclePortal from "./components/BusinessLifecyclePortal";
+import TransplanterSimulatorSection from "./components/TransplanterSimulatorSection";
 import { About } from "./components/About";
 import BusinessUnits from "./components/BusinessUnits";
 import Services from "./components/Services";
@@ -18,6 +19,7 @@ function LandingPage() {
       <Navbar />
       <main className="pt-16">
         <BusinessLifecyclePortal />
+        <TransplanterSimulatorSection />
         <Environment />
         <Services />
         <Strip />

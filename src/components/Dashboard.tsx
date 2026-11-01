@@ -6,7 +6,7 @@ import {
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap, CircleMarker } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { ArrowLeft, Wheat, Sprout, Loader2, Coins, HandCoins, Warehouse, Users, UserPlus, Search, UserCheck, MapPin, Briefcase, Calendar, Scale, Maximize2, Camera, CameraOff, ChevronRight, X, ArrowRight, Lock, ShieldCheck, ExternalLink, Database, LayoutGrid, List, Sparkles, Info, RotateCw, Trash2, PlusCircle, BookOpen, Save, CheckCircle, Printer, FileText, Image as ImageIcon, Smartphone, Settings } from "lucide-react";
+import { ArrowLeft, Wheat, Sprout, Loader2, Coins, HandCoins, Warehouse, Users, UserPlus, Search, UserCheck, MapPin, Briefcase, Calendar, Scale, Maximize2, Camera, CameraOff, ChevronRight, X, ArrowRight, Lock, ShieldCheck, ExternalLink, Database, LayoutGrid, List, Sparkles, Info, RotateCw, Trash2, PlusCircle, BookOpen, Save, CheckCircle, Printer, FileText, Image as ImageIcon, Smartphone, Settings, Gamepad2 } from "lucide-react";
 import { fetchMillData, MillRecord, fetchPointsData, PointsRecord, fetchMemberData, MemberRecord } from "../services/dashboardService";
 import ErpDashboard from "./ErpDashboard";
 import CustomerServiceHistoryReportModal from "./CustomerServiceHistoryReportModal";
@@ -1807,6 +1807,15 @@ export default function Dashboard({ defaultValue = 'seedling' }: { defaultValue?
                   className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors no-underline shadow-xs"
                 >
                   <ExternalLink size={14} /> เข้าสู่เว็บไซต์ศูนย์เพาะกล้า
+                </a>
+                <a 
+                  href="https://ricenurserycenter.mekongsinsup.com/simulator.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 bg-gradient-to-r from-emerald-800 to-green-900 hover:from-emerald-900 hover:to-black text-amber-300 hover:text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors no-underline shadow-xs border border-emerald-600/40"
+                  title="เปิดเกมจำลองการขับรถดำนาเสมือนจริง"
+                >
+                  <Gamepad2 size={14} className="text-amber-400" /> เกมจำลองขับรถดำนา (Simulator)
                 </a>
               </div>
               <div className="flex items-center gap-2 bg-white border border-slate-200 px-3 py-1.5 rounded-lg">
