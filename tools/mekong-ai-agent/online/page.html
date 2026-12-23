@@ -23,6 +23,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px 
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);text-align:left;padding:6px;vertical-align:top;font-size:15px}.s{overflow-x:auto}
 .m{border-top:1px solid var(--line);padding:10px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.grid button{margin:0;min-height:92px;text-align:left;display:grid;gap:4px;align-content:start;padding:12px}.grid button b{font-size:17px}.grid button span{font-weight:400;font-size:14px;color:var(--dim)}.grid button.on span{color:inherit}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row button{margin:0}#chair pre{max-height:420px;overflow:auto}
 </style></head><body>
 <header><h1>บอร์ดที่ปรึกษาแม่โขงสินทรัพย์</h1><p>Claude ทำแต่ละขั้นให้อัตโนมัติ ผู้ตรวจอิสระใช้ ChatGPT แบบคัดลอกวาง งานเก็บออนไลน์ เปิดต่อจากเครื่องไหนก็ได้ <span id="store"></span></p></header>
 <main>
@@ -69,7 +70,7 @@ function noPii(s,strict){const open=S.pii&&S.pii.on&&!strict;
  if(/(?<![\d,.])0\d(?:[ -]?\d){7,8}(?![\d,.])/.test(s))stop('พบเบอร์โทรศัพท์ ให้ลบออกก่อน ข้อมูลบุคคลห้ามเข้า AI');
  if(/(?<!\d)1[5-9]\.\d{3,}\s*,\s*10[3-6]\.\d{3,}/.test(s))stop('พบพิกัดแปลง ให้ลบออกก่อน');return s}
 function maker(m,s){const i=m.route.indexOf(s);return [...m.route.slice(0,i)].reverse().find(x=>!D.steps[x][4]&&D.steps[x][0]!='05')}
-function who(m,s){const role=D.steps[s][0];if(role=='06')return 'chatgpt';if(role=='05'){const k=maker(m,s),r=k&&last(m,k);return r&&r.vendor=='OpenAI'?'claude':'chatgpt'}return 'claude'}
+function who(m,s){if(m.steps[s]?.sub)return 'claude';const role=D.steps[s][0];if(role=='06')return 'chatgpt';if(role=='05'){const k=maker(m,s),r=k&&last(m,k);return r&&r.vendor=='OpenAI'?'claude':'chatgpt'}return 'claude'}
 const last=(m,s)=>{const r=m.steps[s].runs;return r[r.length-1]};
 const current=m=>m.route.find(s=>m.steps[s].state!='รับแล้ว');
 const note=(m,t)=>m.hist.push({at:now(),t});
@@ -80,13 +81,14 @@ function evs(m){return S.ev.filter(e=>m.ev.includes(e.id))}
 function build(m,s,ai){
  const [role,name,needs,deliver,gate]=D.steps[s],st=m.steps[s];
  if(role=='05'){const mk=maker(m,s);
-  const v=mk&&last(m,mk)?.vendor;if(v&&v==VENDOR[ai]&&v!='คน')stop(`ขั้น ${mk} ทำโดย ${v} ผู้ตรวจต้องเป็นคนละค่าย เลือก AI อื่นหรือให้คนตรวจ`)}
+  const v=mk&&last(m,mk)?.vendor;if(v&&v==VENDOR[ai]&&v!='คน'&&!(st.sub&&ai=='claude'))stop(`ขั้น ${mk} ทำโดย ${v} ผู้ตรวจต้องเป็นคนละค่าย เลือก AI อื่นหรือให้คนตรวจ`)}
  const pid=rid(),bk=backs(m,s),u=D.units.find(x=>x[0]==m.unit);
  const env={packet_id:pid,work_id:m.id,step:s,from:'MGT-'+role,status:gate?'ตรวจรับ หรือ ส่งกลับแก้':'ส่งผล หรือ ติดขัด',summary:'สรุปไม่เกิน 3 ประโยค',evidence:['E-xxx ที่ใช้จริง'],assumptions:[],gaps:['ข้อมูลที่ขาดและใครหาได้'],needs_owner:[],critical:false};
  if(s.startsWith('W-')&&s!='W-PLAN')Object.assign(env,{stance:D.stances.join(' หรือ '),confidence:'สูง หรือ กลาง หรือ ต่ำ',change_mind_if:'หลักฐานหรือเหตุการณ์ที่ทำให้เปลี่ยนใจ'});
  if(gate)Object.assign(env,{return_to:bk.length?'หนึ่งใน '+bk.join(', '):'',return_reasons:['จุดที่ผิด + หลักฐาน + สิ่งที่ต้องเห็นในฉบับใหม่']});
  const B=[`[ใบงาน]\nเลขงาน ${m.id} | ขั้น ${s} ${name} | ฉบับที่ ${st.runs.length+1} | ผู้รับ MGT-${role}\nหน่วย: ${u?u[0]+' '+u[1]+' สถานะ '+u[2]:'ทุกหน่วย'}\nโจทย์จากเจ้าของ: ${m.goal}\nสิ่งที่ต้องส่ง: ${deliver}\nค่าใช้จ่ายเพิ่ม 0 บาท ห้ามลงมือภายนอก ไม่ค้นเว็บเว้นแต่ใบงานสั่ง`];
  if(S.pii&&S.pii.on)B.push(role=='06'?'[ข้อมูลบุคคล] ห้ามใส่ชื่อ เบอร์โทร หรือพิกัดแปลงของลูกค้าในสื่อ ภาพ หรือข้อความทุกชนิด':'[ข้อมูลบุคคล] เจ้าของอนุญาตให้ใช้ชื่อ เบอร์โทร และพิกัดแปลงเพื่อวิเคราะห์ภายในเท่านั้น ห้ามนำไปใส่ในสื่อ โพสต์ หรือข้อความถึงลูกค้า');
+ if(st.sub&&ai=='claude')B.push(role=='05'?'[ผู้ตรวจค่ายเดียวกัน] เจ้าของสั่งให้ Claude ตรวจแทน ChatGPT ครั้งนี้ ให้ตรวจเหมือนคนนอกที่ไม่เคยเห็นงานนี้ ตรวจตัวเลขกับหลักฐานทีละตัว หาจุดอ่อนอย่างน้อย 3 ข้อ ถ้าสงสัยให้ส่งกลับ อย่าเห็นด้วยเพราะเป็นงานของค่ายเดียวกัน':'[ทำแทน ChatGPT] ขั้นนี้ทำได้แค่ข้อความ ไม่มีภาพ ให้เขียนบท คำบรรยาย และอธิบายภาพที่ควรทำทีละภาพ ให้ทีมหรือ ChatGPT ทำภาพภายหลัง');
  if(role=='06'&&ai=='chatgpt')B.push('[งานผลิตสื่อในแชตนี้] ถ้าใบสั่งต้องการภาพหรือกราฟิก ให้สร้างภาพในแชตนี้ได้เลย แล้วในคำตอบให้ระบุชื่อไฟล์ คำบรรยาย และข้อความทุกตัวที่อยู่ในภาพแต่ละภาพ เพื่อให้ผู้ตรวจตรวจได้ ภาพต้องไม่ทำให้เข้าใจว่าเป็นภาพลูกค้าหรือแปลงจริง วิดีโอทำได้เฉพาะบทและสตอรีบอร์ด หรือคลิปภาพประกอบที่ไม่ใช่ภาพจริง');
  if(m.camp)B.push(`[บันทึกศึก — เจ้าของคือแม่ทัพ คุณคือกุนซือ ผู้ตัดสินใจคือแม่ทัพเท่านั้น]\nชนะเมื่อ: ${m.camp.win}\nถอยเมื่อ: ${m.camp.retreat}\nกำหนด: ${m.camp.deadline}\nผลจริงรอบก่อน: ${m.camp.prev||'ยังไม่มี รอบแรก'}`);
  if(['ส่งกลับแก้','ต้องทบทวน'].includes(st.state))B.push(`[ส่งกลับแก้]\nเหตุผล: ${st.why||'งานต้นทางเปลี่ยน'}`+(st.runs.length?`\n\nฉบับก่อนหน้า:\n${last(m,s).text}`:''));
@@ -131,14 +133,35 @@ async function askClaude(text,sig,step){PROG={step,t0:Date.now(),n:0};
  try{const ab=new Promise((_,no)=>sig.addEventListener('abort',()=>no(Object.assign(new Error('abort'),{name:'AbortError'})),{once:true}));const r=await Promise.race([sm(text,{signal:sig,cache:false,onText:({text:x})=>{if(PROG)PROG.n=(x||'').length}}),ab]);if(r.truncated)stop('คำตอบของ Claude ถูกตัด ลองใหม่หรือใช้คัดลอกวาง');return r.text}
  catch(e){if(e instanceof Stop)throw e;if(e?.name=='AbortError'||sig.aborted)stop(sig.reason=='timeout'?`Claude ไม่ตอบภายใน ${LIMIT/60} นาที หยุดไว้ก่อน กดให้ทำต่อเพื่อลองใหม่ หรือใช้คัดลอกวาง`:'หยุดแล้ว งานเดิมยังอยู่');
  stop(e?.code=='rate_limited'?'ใช้ Claude ถี่เกินไป รอสักครู่แล้วกดทำต่อ':e?.code=='not_granted'?'ยังไม่ได้อนุญาตให้หน้านี้เรียก Claude':'Claude ตอบไม่ได้: '+(e?.message||e))}finally{clearTimeout(tm)}}
+let SUBASK=null;
+
+const SAGE={'01':['ขงเบ้ง',1,.95],'02':['ฟ่านหลี่',.95,1],'03':['สุมาอี้',.8,.9],'04':['กุยแก',1.1,1.05],'05':['ซุนฮก',.9,.95],'06':['โจสิด',1.15,1.05],'07':['โลซก',1.05,1]};
+function bodyOf(t){t=String(t||'');const i=t.lastIndexOf('{');return (i>0?t.slice(0,i):t).replace(/```(json)?/g,'').trim()}
+let VOICE=null;
+function thVoice(){try{const v=speechSynthesis.getVoices();return v.find(x=>/^th/i.test(x.lang))||null}catch{return null}}
+try{speechSynthesis.onvoiceschanged=()=>{VOICE=thVoice()}}catch{}
+function speak(parts){try{if(!('speechSynthesis' in window))return 'อุปกรณ์นี้อ่านออกเสียงไม่ได้';speechSynthesis.cancel();VOICE=VOICE||thVoice();
+ for(const [t,p=1,r=1] of parts){String(t).replace(/[#*_=|>`]/g,' ').split(/(?<=[.!?\n])|(?<=ครับ)\s/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const u=new SpeechSynthesisUtterance(x.slice(0,220));u.lang='th-TH';if(VOICE)u.voice=VOICE;u.pitch=p;u.rate=r;speechSynthesis.speak(u)})}
+ return VOICE?'':'เครื่องนี้ยังไม่มีเสียงภาษาไทย ถ้าไม่ได้ยินหรือออกเสียงเพี้ยน ให้ติดตั้งเสียงภาษาไทยในการตั้งค่าเครื่อง'}catch{return 'อ่านออกเสียงไม่ได้'}}
+window.speakTH=(t,p,r)=>speak([[t,p,r]]);
+function chair(m){const done=m.route.filter(s=>last(m,s));const fin=done[done.length-1],fr=fin&&last(m,fin);
+ const seat=s=>SAGE[D.steps[s][0]]||['กุนซือ',1,1];
+ const rows=done.filter(s=>s!=fin).map(s=>{const e=last(m,s).env||{};return [s,seat(s),e.summary||'']});
+ const subs=m.hist.filter(h=>/ทำแทน ChatGPT ตามคำสั่ง/.test(h.t)).map(h=>h.t);
+ const gaps=[...new Set(done.flatMap(s=>(last(m,s).env||{}).gaps||[]))].slice(0,6),need=[...new Set(done.flatMap(s=>{const n=(last(m,s).env||{}).needs_owner;return Array.isArray(n)?n:n?[n]:[]}))].slice(0,6);
+ const text=[`รายงานถึงท่านประธาน: ${m.goal}`,`เลขงาน ${m.id} | ${new Date().toLocaleDateString('th-TH')}`,'',fr?`สรุปโดย${seat(fin)[0]} (${D.steps[fin][1]})`:'',fr?(fr.env?.summary||''):'',fr?bodyOf(fr.text):'','',
+  rows.length?'ความเห็นของกุนซือแต่ละท่าน':'',...rows.map(([s,a,t])=>`- ${a[0]} · ${D.steps[s][1]}: ${t}`),gaps.length?'\nข้อมูลที่ยังขาด':'',...gaps.map(x=>'- '+x),need.length?'\nเรื่องที่ท่านประธานต้องตัดสิน':'',...need.map(x=>'- '+x),subs.length?'\nหมายเหตุการตรวจ':'',...subs.map(x=>'- '+x),'','ตรวจตัวเลขกับแหล่งจริงอย่างน้อย 3 ตัวก่อนสั่งการ'].filter(x=>x!=='').join('\n');
+ const voice=[['ท่านประธานครับ รายงานเรื่อง '+m.goal],...(fr?[[(seat(fin)[0])+' สรุปว่า '+(fr.env?.summary||''),seat(fin)[1],seat(fin)[2]]]:[]),...rows.map(([s,a,t])=>[a[0]+' เห็นว่า '+t,a[1],a[2]]),...(need.length?[['เรื่องที่ท่านประธานต้องตัดสินคือ '+need.join(' และ ')]]:[]),...(subs.length?[['หมายเหตุ บางขั้นตรวจโดยค่ายเดียวกัน']]:[])];
+ return {text,voice}}
 async function runClaude(m){if(RUN)return;RUN=new AbortController();const out=[];draw();TICK=setInterval(()=>{const p=document.getElementById('prog');if(p)p.textContent=progText()},1000);
  try{while(m.status=='กำลังทำ'){const s=current(m);if(!s)break;const [role,name]=D.steps[s];
    if(who(m,s)!='claude'){out.push(`ถึงขั้น ${s} ${name} ให้ ChatGPT ทำ คัดลอกชุดงานด้านล่างไปวางใน ChatGPT`);break}
    say(`Claude กำลังทำ ${s} ${name} ...`);const pr=build(m,s,'claude');save();let a=await askClaude(pr,RUN.signal,s),r;
    try{r=accept(m,a)}catch(e){if(!(e instanceof Stop))throw e;say(`ซองไม่ผ่าน (${e.message}) ให้ Claude แก้หนึ่งครั้ง`);
     a=await askClaude(pr+`\n\n[คำตอบก่อนหน้าไม่ผ่านด่านตรวจ: ${e.message}]\nตอบใหม่ทั้งหมด และปิดท้ายด้วยซอง JSON ตามแบบ คง packet_id เดิม`,RUN.signal,s+' (แก้)');r=accept(m,a)}
+   if(m.steps[s].sub){delete m.steps[s].sub;note(m,`${s} Claude ทำแทน ChatGPT ตามคำสั่งเจ้าของ`+(role=='05'?' ผู้ตรวจอยู่ค่ายเดียวกับผู้ทำ ความเป็นอิสระของการตรวจลดลง':' ได้แค่ข้อความ ยังไม่มีภาพ'))}
    save();out.push(`${s}: ${r}`);draw()}
-  say(out.join('\n')||'ไม่มีขั้นให้ทำ')}
+  if(m.status=='รอเจ้าของ')out.push('รายงานถึงท่านประธานพร้อมแล้ว อยู่ด้านล่าง กดฟังสรุปด้วยเสียงได้');say(out.join('\n')||'ไม่มีขั้นให้ทำ')}
  catch(e){if(e instanceof Stop)say((out.length?out.join('\n')+'\n':'')+e.message,1);else{say('เกิดข้อผิดพลาด: '+e.message,1)}}
  finally{RUN=null;PROG=null;clearInterval(TICK);save();draw()}}
 function newMission(f){
@@ -208,10 +231,16 @@ function one(m){const s=current(m),out=[];
    who(m,s)=='claude'&&el('div',{},RUN&&el('p',{id:'prog',className:'msg ok',role:'status',textContent:progText()}),RUN?btn('หยุด Claude',()=>RUN.abort()):btn('ให้ Claude ทำต่ออัตโนมัติ',()=>runClaude(m),'p'),el('p',{className:'mut',textContent:'Claude ทำทีละขั้นจนถึงขั้นที่เป็นงานของ ChatGPT แล้วหยุดรอ ใช้โควตา Claude ของคุณ'})),
    el('h3',{textContent:who(m,s)=='chatgpt'?(role=='06'?'ขั้นนี้ให้ ChatGPT ผลิตสื่อ':'ขั้นนี้ให้ ChatGPT ตรวจ'):'หรือคัดลอกวางเอง'}),
    el('label',{textContent:'ส่งให้ใครทำ',htmlFor:'ai'}),ai,
-   btn('1. คัดลอกชุดงาน',e=>{try{const t=build(m,s,ai.value);save();pre.textContent=t;pre.hidden=false;copy(t,e.target);say(`คัดลอกชุดงาน ${s} แล้ว เปิดแชตใหม่ใน ${AIN[ai.value]} แล้ววาง`)}catch(x){if(x instanceof Stop)say(x.message,1);else throw x}},'p'),pre,
+   btn('1. คัดลอกชุดงาน',e=>{try{const t=build(m,s,ai.value);save();pre.textContent=t;pre.hidden=false;copy(t,e.target);say(`คัดลอกชุดงาน ${s} แล้ว เปิดแชตใหม่ใน ${AIN[ai.value]} แล้ววาง`)}catch(x){if(x instanceof Stop)say(x.message,1);else throw x}},'p'),
+   ai.value=='chatgpt'&&btn('คัดลอกแล้วเปิด ChatGPT',e=>{try{const t=build(m,s,'chatgpt');save();pre.textContent=t;pre.hidden=false;copy(t,e.target);let w=null;try{w=window.open('https://chatgpt.com/','_blank','noopener')}catch{};say(`คัดลอกชุดงาน ${s} แล้ว`+(w===null?' เปิด chatgpt.com เอง แล้ววางในแชตใหม่':' วางในแชตใหม่ของ ChatGPT แล้วคัดลอกคำตอบทั้งหมดกลับมา'))}catch(x){if(x instanceof Stop)say(x.message,1);else throw x}}),pre,
    el('label',{textContent:'2. วางคำตอบ',htmlFor:'ans'}),box,
-   btn('3. ส่งคำตอบ',()=>{try{const r=accept(m,box.value);save();draw();say(r)}catch(x){if(x instanceof Stop)say(x.message,1);else throw x}},'p'),
+   btn('วางจากคลิปบอร์ด',async()=>{try{const t=await navigator.clipboard.readText();if(!t)throw 0;box.value=t;say('วางคำตอบแล้ว ตรวจดูแล้วกดส่งคำตอบ')}catch{say('เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด แตะค้างในช่องคำตอบแล้วเลือกวาง',1)}}),
+   btn('3. ส่งคำตอบ',()=>{try{const r=accept(m,box.value);save();draw();const n=current(m);if(m.status=='กำลังทำ'&&n&&who(m,n)=='claude'){say(r+' Claude ทำขั้นต่อไปให้เลย');runClaude(m)}else say(r)}catch(x){if(x instanceof Stop)say(x.message,1);else throw x}},'p'),
+   who(m,s)=='chatgpt'&&(SUBASK==m.id+s?el('div',{className:'msg bad'},el('p',{textContent:role=='05'?'ถ้าให้ Claude ตรวจงานของ Claude เอง การตรวจจะไม่อิสระ รายงานจะบันทึกไว้ว่าขั้นนี้ตรวจโดยค่ายเดียวกัน ใช้เมื่อ ChatGPT ไม่ว่างจริง ๆ':'Claude ทำได้แค่บทและคำบรรยาย ไม่มีภาพ รายงานจะบันทึกไว้'}),btn('ยืนยัน ให้ Claude ทำแทน',()=>{SUBASK=null;m.steps[s].sub=true;note(m,`เจ้าของสั่งให้ Claude ทำ ${s} แทน ChatGPT`);save();runClaude(m)},'p'),btn('ยกเลิก',()=>{SUBASK=null;draw()})):btn('ChatGPT ไม่ว่าง ให้ Claude ทำแทน',()=>{SUBASK=m.id+s;draw()})),
    el('p',{className:'mut',textContent:'ถ้าเปลี่ยน AI หลังคัดลอกแล้ว ให้กดคัดลอกชุดงานใหม่ ซองเก่าจะใช้ไม่ได้'})))}
+ if(['รอเจ้าของ','สั่งแล้ว'].includes(m.status)||m.status=='หยุด'&&m.route.some(s=>last(m,s))){const c=chair(m),rp=el('pre',{textContent:c.text});
+  out.push(el('div',{className:'card',id:'chair'},el('h2',{textContent:'รายงานถึงท่านประธาน'}),rp,el('div',{className:'row'},
+   btn('ฟังสรุปด้วยเสียง',()=>{const w=speak(c.voice);say(w||'กำลังอ่านรายงานให้ท่านประธานฟัง',!!w)},'p'),btn('หยุดเสียง',()=>{try{speechSynthesis.cancel()}catch{}}),btn('คัดลอกรายงานถึงประธาน',e=>copy(c.text,e.target)))))}
  if(m.status=='หยุด')out.push(el('div',{className:'card'},el('h2',{textContent:'งานหยุดรอคุณ'}),el('p',{textContent:m.hist[m.hist.length-1].t}),btn('ให้ทำต่อจากขั้นที่ค้าง',()=>{m.status='กำลังทำ';note(m,'เจ้าของสั่งให้ทำต่อ');save();draw()})));
  if(m.status=='รอเจ้าของ'){const c=el('select',{id:'c'}),o=el('textarea',{id:'o',placeholder:'สั่งอะไร'}),w=el('input',{id:'who'}),d=el('input',{id:'rv',type:'date'});['ทำตามข้อเสนอ','ทดลองเล็ก','ยังไม่ทำ'].forEach(x=>c.append(el('option',{value:x,textContent:x})));
   out.push(el('div',{className:'card'},el('h2',{textContent:'คุณตัดสินใจ'}),el('p',{className:'mut',textContent:'อ่านรายงานและตรวจตัวเลขกับแหล่งจริงอย่างน้อย 3 ตัวก่อน'}),el('label',{textContent:'เลือก',htmlFor:'c'}),c,el('label',{textContent:'คำสั่ง',htmlFor:'o'}),o,el('label',{textContent:'ผู้รับผิดชอบ',htmlFor:'who'}),w,el('label',{textContent:'วันตรวจผล',htmlFor:'rv'}),d,
