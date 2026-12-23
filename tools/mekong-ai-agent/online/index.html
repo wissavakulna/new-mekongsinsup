@@ -43,7 +43,7 @@ const put=(k,v)=>{Q[k]=(Q[k]||Promise.resolve()).then(()=>v===null?DB.doc(k).del
 const P=(kind,id)=>kind=='m'?`data/users/${UID}/${id}`:`data/users/${UID}/lists/ev/${id}`;
 const save=()=>{if(!DB){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}return}
  for(const m of S.ms){const j=JSON.stringify(m);if(H['m'+m.id]!==j){H['m'+m.id]=j;put(P('m',m.id),JSON.parse(j))}}
- {const j=JSON.stringify({pii:S.pii||null});if(H.cfg!==j){H.cfg=j;put(`data/users/${UID}/lists/cfg/main`,JSON.parse(j))}}
+ {const j=JSON.stringify({pii:S.pii||null,mail:S.mail||''});if(H.cfg!==j){H.cfg=j;put(`data/users/${UID}/lists/cfg/main`,JSON.parse(j))}}
  for(const e of S.ev){const j=JSON.stringify(e);if(H['e'+e.id]!==j){H['e'+e.id]=j;put(P('e',e.id),JSON.parse(j))}}};
 const busy=()=>{const a=document.activeElement;return RUN||(a&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)&&a.value)};
 async function online(){const st=$('#store');st.textContent='· กำลังเชื่อมที่เก็บออนไลน์';
@@ -54,7 +54,7 @@ async function online(){const st=$('#store');st.textContent='· กำลัง�
   for(const x of L){const j=JSON.stringify(x);if(H[kind+x.id]!==j){H[kind+x.id]=j;ch=true}}
   if(ch||first){S[key]=L.map(x=>JSON.parse(JSON.stringify(x)));if(kind=='m')S.ms.sort((a,b)=>(b.made||'').localeCompare(a.made||''));else S.ev.sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}))}return ch};
  DB.collection(`data/users/${UID}`).onSnapshot(sn=>{const ch=take(sn,'m');if(first){first=false;clearTimeout(t)}if(ch&&!busy())draw()},()=>say('อ่านงานออนไลน์ไม่ได้',1));
- DB.collection(`data/users/${UID}/lists/cfg`).onSnapshot(sn=>{const d=sn.docs.find(x=>x.id.endsWith('main'));if(!d)return;const v=d.data(),j=JSON.stringify({pii:v.pii||null});if(H.cfg!==j){H.cfg=j;S.pii=v.pii||null;if(!busy())draw()}},()=>{});
+ DB.collection(`data/users/${UID}/lists/cfg`).onSnapshot(sn=>{const d=sn.docs.find(x=>x.id.endsWith('main'));if(!d)return;const v=d.data(),j=JSON.stringify({pii:v.pii||null,mail:v.mail||''});if(H.cfg!==j){H.cfg=j;S.pii=v.pii||null;S.mail=v.mail||'';if(!busy())draw()}},()=>{});
  DB.collection(`data/users/${UID}/lists/ev`).onSnapshot(sn=>{if(take(sn,'e')&&!busy())draw()},()=>{})}
 const say=(t,bad)=>{const m=$('#msg');m.textContent=t;m.className='msg '+(bad?'bad':'ok')};
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c.filter(x=>x!=null&&x!==false));return e};
@@ -133,17 +133,101 @@ async function askClaude(text,sig,step){PROG={step,t0:Date.now(),n:0};
  try{const ab=new Promise((_,no)=>sig.addEventListener('abort',()=>no(Object.assign(new Error('abort'),{name:'AbortError'})),{once:true}));const r=await Promise.race([sm(text,{signal:sig,cache:false,onText:({text:x})=>{if(PROG)PROG.n=(x||'').length}}),ab]);if(r.truncated)stop('คำตอบของ Claude ถูกตัด ลองใหม่หรือใช้คัดลอกวาง');return r.text}
  catch(e){if(e instanceof Stop)throw e;if(e?.name=='AbortError'||sig.aborted)stop(sig.reason=='timeout'?`Claude ไม่ตอบภายใน ${LIMIT/60} นาที หยุดไว้ก่อน กดให้ทำต่อเพื่อลองใหม่ หรือใช้คัดลอกวาง`:'หยุดแล้ว งานเดิมยังอยู่');
  stop(e?.code=='rate_limited'?'ใช้ Claude ถี่เกินไป รอสักครู่แล้วกดทำต่อ':e?.code=='not_granted'?'ยังไม่ได้อนุญาตให้หน้านี้เรียก Claude':'Claude ตอบไม่ได้: '+(e?.message||e))}finally{clearTimeout(tm)}}
+// ---------- รายงาน PDF ----------
+const ESC=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function md(t){const L=String(t||'').replace(/\r/g,'').split('\n'),out=[];let i=0;const inl=x=>ESC(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'$1');
+ while(i<L.length){let l=L[i];
+  if(/^\s*\|.*\|\s*$/.test(l)){const rows=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i])){if(!/^\s*\|[\s:|-]+\|\s*$/.test(L[i]))rows.push(L[i].trim().slice(1,-1).split('|').map(c=>c.trim()));i++}
+   out.push('<table>'+rows.map((r,k)=>'<tr>'+r.map(c=>k?`<td>${inl(c)}</td>`:`<th>${inl(c)}</th>`).join('')+'</tr>').join('')+'</table>');continue}
+  if(/^\s*#{1,6}\s/.test(l)){out.push(`<h4>${inl(l.replace(/^\s*#+\s*/,''))}</h4>`);i++;continue}
+  if(/^\s*([-*•]|\d+[.)])\s+/.test(l)){const it=[];while(i<L.length&&/^\s*([-*•]|\d+[.)])\s+/.test(L[i])){it.push(`<li>${inl(L[i].replace(/^\s*([-*•]|\d+[.)])\s+/,''))}</li>`);i++}out.push('<ul>'+it.join('')+'</ul>');continue}
+  if(!l.trim()){i++;continue}
+  const p=[];while(i<L.length&&L[i].trim()&&!/^\s*(\||#{1,6}\s|[-*•]\s|\d+[.)]\s)/.test(L[i])){p.push(L[i].trim());i++}out.push(`<p>${inl(p.join(' '))}</p>`)}
+ return out}
+const ROLEN={'01':'ผู้อำนวยการยุทธศาสตร์ (MGT-01)','02':'ข่าวกรองเกษตรและตลาด (MGT-02)','03':'วิเคราะห์ความเสี่ยงและการลงทุน (MGT-03)','04':'ขยายฐานลูกค้าและกลยุทธ์ (MGT-04)','05':'วิเคราะห์ผลและตรวจอิสระ (MGT-05)','06':'สร้างสรรค์สื่อ (MGT-06)','07':'ลูกค้าสัมพันธ์ (MGT-07)'};
+function docBlocks(m,only){const done=m.route.filter(s=>last(m,s)),fin=done[done.length-1],seat=s=>(SAGE[D.steps[s][0]]||['กุนซือ'])[0];
+ const evs=Object.fromEntries(S.ev.map(e=>[e.id,e])),B=[],H=(t,c='h2')=>B.push(`<${c}>${ESC(t)}</${c}>`),list=(a)=>a.length?'<ul>'+a.map(x=>`<li>${ESC(x)}</li>`).join('')+'</ul>':'<p class="mut">ไม่มี</p>';
+ const arr=v=>Array.isArray(v)?v.filter(Boolean).map(String):v?[String(v)]:[];
+ const steps=only?[only]:done,u=D.units.find(x=>x[0]==m.unit),date=new Date().toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
+ const title=only?`รายงานความเห็นของ${seat(only)}`:'รายงานต่อประธานบอร์ดที่ปรึกษา';
+ B.push(`<div class="cover"><div class="org">เครือแม่โขงสินทรัพย์</div><div class="sub">บอร์ดที่ปรึกษาแม่โขงสินทรัพย์</div><h1>${ESC(title)}</h1><div class="topic">เรื่อง ${ESC(m.goal)}</div>
+  <table class="meta"><tr><th>เลขงาน</th><td>${ESC(m.id)}</td></tr><tr><th>หน่วยงาน</th><td>${ESC(u?u[0]+' '+u[1]:'ทุกหน่วย')}</td></tr><tr><th>ประเภทงาน</th><td>${ESC(D.routes[m.rk][0])}</td></tr><tr><th>วันที่ออกรายงาน</th><td>${ESC(date)}</td></tr><tr><th>สถานะ</th><td>${ESC(m.status)}</td></tr><tr><th>ชั้นความลับ</th><td>ใช้ภายในเครือเท่านั้น</td></tr></table></div>`);
+ if(!only&&fin){const e=last(m,fin).env||{};H(m.status=='กำลังทำ'?'1. สรุปล่าสุด (ฉบับระหว่างดำเนินการ งานยังไม่ครบทุกขั้น)':'1. บทสรุปสำหรับประธาน');B.push(`<p class="lead">${ESC(e.summary||'')}</p>`);B.push(...md(bodyOf(last(m,fin).text)));
+  const need=[...new Set(done.flatMap(s=>arr((last(m,s).env||{}).needs_owner)))];H('2. เรื่องที่ประธานต้องตัดสิน');B.push(list(need));
+  const gaps=[...new Set(done.flatMap(s=>arr((last(m,s).env||{}).gaps)))];H('3. ข้อมูลที่ยังขาด');B.push(list(gaps));
+  H('4. ความเห็นของกุนซือรายบุคคล')}
+ steps.forEach((s,k)=>{const r=last(m,s);if(!r)return;const e=r.env||{},role=D.steps[s][0];
+  B.push(`<div class="person"><div class="pn">${ESC((only?'':'4.'+(k+1)+' ')+seat(s))}</div><div class="pr">${ESC(ROLEN[role]||'MGT-'+role)} · ขั้น ${ESC(s)} ${ESC(D.steps[s][1])}</div><div class="pm">จัดทำโดย ${ESC(AIN[r.ai]||r.ai)} · ${ESC(r.at)} · ฉบับที่ ${m.steps[s].runs.length}${e.status?' · ผล: '+ESC(e.status):''}</div></div>`);
+  B.push(`<p class="lead">${ESC(e.summary||'')}</p>`);B.push(...md(bodyOf(r.text)));
+  const ev=arr(e.evidence);if(ev.length)B.push('<h3>หลักฐานที่อ้าง</h3>'+list(ev.map(x=>{const id=(x.match(/E-\d+/)||[x])[0],o=evs[id];return o?`${id} ${o.title}${o.asof?' (ณ '+o.asof+')':''}`:x})));
+  const as=arr(e.assumptions);if(as.length)B.push('<h3>สมมติฐาน</h3>'+list(as));
+  const gp=arr(e.gaps);if(gp.length)B.push('<h3>ข้อมูลที่ขาด</h3>'+list(gp));
+  if(e.return_reasons&&arr(e.return_reasons).length)B.push('<h3>เหตุผลที่ส่งกลับแก้</h3>'+list(arr(e.return_reasons)))});
+ const used=[...new Set(steps.flatMap(s=>arr((last(m,s).env||{}).evidence).map(x=>(x.match(/E-\d+/)||[''])[0]).filter(Boolean)))].map(id=>evs[id]).filter(Boolean);
+ H(only?'หลักฐานที่ใช้':'5. ทะเบียนหลักฐานที่ใช้');B.push(used.length?'<table><tr><th>รหัส</th><th>หลักฐาน</th><th>แหล่ง</th><th>ข้อมูล ณ</th></tr>'+used.map(e=>`<tr><td>${ESC(e.id)}</td><td>${ESC(e.title)}</td><td>${ESC(e.src||'')}</td><td>${ESC(e.asof||'')}</td></tr>`).join('')+'</table>':'<p class="mut">ไม่ได้อ้างหลักฐานในทะเบียน</p>');
+ const subs=m.hist.filter(h=>/ทำแทน ChatGPT ตามคำสั่ง/.test(h.t)).map(h=>h.t),aud=done.filter(s=>D.steps[s][0]=='05').map(s=>`${s} ตรวจโดย ${AIN[last(m,s).ai]||last(m,s).ai}`);
+ H(only?'การตรวจและข้อจำกัด':'6. การตรวจและข้อจำกัด');B.push(list([...aud,...subs,'รายงานนี้จัดทำโดย AI จากหลักฐานที่บันทึกในระบบ ตัวเลขทุกตัวต้องตรวจกับแหล่งจริงอย่างน้อย 3 ตัวก่อนสั่งการ','AI ไม่มีอำนาจทำสัญญา สัญญาราคา หรือจ่ายเงินแทนเครือ']));
+ B.push(`<div class="sign"><div>ผู้รับรายงาน ...............................................</div><div>(ประธานบอร์ดที่ปรึกษา)</div><div>วันที่ ........./........./.........</div><div style="margin-top:14px">คำสั่งการ .................................................................................................................</div></div>`);
+ return {B,title}}
+const PDFCSS=`.pg{width:794px;height:1123px;box-sizing:border-box;padding:64px 70px 70px;background:#fff;color:#1a2a20;font:15px/1.75 "Leelawadee UI","Noto Sans Thai","Tahoma",sans-serif;position:relative;overflow:hidden}
+.pg .hd{position:absolute;top:24px;left:70px;right:70px;display:flex;justify-content:space-between;font-size:11px;color:#6b7a6f;border-bottom:1px solid #c8b27a;padding-bottom:4px}
+.pg .ft{position:absolute;bottom:26px;left:70px;right:70px;display:flex;justify-content:space-between;font-size:11px;color:#6b7a6f;border-top:1px solid #e2d8bd;padding-top:4px}
+.pg h1{font-size:28px;line-height:1.4;color:#0c3b2a;margin:26px 0 10px}.pg h2{font-size:19px;color:#0c3b2a;border-bottom:2px solid #c8a24f;padding-bottom:3px;margin:18px 0 8px}
+.pg h3{font-size:15px;color:#24563f;margin:12px 0 4px}.pg h4{font-size:15px;margin:10px 0 2px}.pg p{margin:0 0 8px;text-align:justify}.pg .lead{background:#f6f1e1;border-left:4px solid #c8a24f;padding:8px 12px;font-weight:600}
+.pg ul{margin:0 0 8px;padding-left:22px}.pg li{margin:0 0 3px}.pg table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:13px}.pg th,.pg td{border:1px solid #cfc6a8;padding:4px 7px;text-align:left;vertical-align:top}.pg th{background:#eef0e6}
+.pg .mut{color:#6b7a6f}.pg .cover{padding-top:120px;text-align:center}.pg .org{font-size:22px;font-weight:700;color:#0c3b2a;letter-spacing:1px}.pg .sub{color:#6b7a6f;margin-bottom:60px}
+.pg .topic{font-size:18px;margin:8px auto 50px;max-width:560px}.pg .meta{width:70%;margin:0 auto;font-size:14px}.pg .meta th{width:38%}
+.pg .person{background:#0c3b2a;color:#fff6d9;border-radius:8px;padding:10px 14px;margin:16px 0 8px}.pg .pn{font-size:18px;font-weight:700}.pg .pr{font-size:13px}.pg .pm{font-size:12px;color:#d8cfa9}
+.pg .sign{margin-top:28px;line-height:2.1;padding-left:300px}.pg .cover+*{break-before:page}`;
+async function lib(src,test){if(test())return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('โหลดตัวสร้าง PDF ไม่ได้ ตรวจอินเทอร์เน็ต'));document.head.append(s)})}
+async function makePdf(m,only){await lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',()=>window.html2canvas);await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);
+ const {B,title}=docBlocks(m,only),host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;z-index:-1';const st=document.createElement('style');st.textContent=PDFCSS;host.append(st);document.body.append(host);
+ const pages=[],LIM=1123-64-70;let pg,body;
+ const np=()=>{pg=document.createElement('div');pg.className='pg';body=document.createElement('div');pg.append(body);host.append(pg);pages.push(pg)};np();
+ const add=h=>{const t=document.createElement('template');t.innerHTML=h;const n=t.content.firstElementChild;if(!n)return;
+  if(n.classList.contains('cover')){body.append(n);np();return}
+  body.append(n);if(body.offsetHeight<=LIM)return;n.remove();
+  if(/^(P|UL|TABLE)$/.test(n.tagName)&&body.offsetHeight<LIM-120){ // แบ่งย่อหน้ายาวข้ามหน้า
+   const kids=n.tagName=='P'?null:[...n.children];if(kids&&kids.length>1){const a=n.cloneNode(false),b=n.cloneNode(false);body.append(a);const hdr=n.tagName=='TABLE'?kids[0]:null;for(const c of kids){a.append(c);if(body.offsetHeight>LIM){c.remove();b.append(c)}}if(hdr&&b.firstChild!==hdr)b.prepend(hdr.cloneNode(true));np();body.append(b);return}
+   if(!kids){const w=n.innerHTML.split(' '),a=n.cloneNode(false);body.append(a);let k=0;for(;k<w.length;k++){a.innerHTML=w.slice(0,k+1).join(' ');if(body.offsetHeight>LIM){a.innerHTML=w.slice(0,k).join(' ');break}}np();const b=n.cloneNode(false);b.innerHTML=w.slice(k).join(' ');body.append(b);return}}
+  np();body.append(n)};
+ B.forEach(add);if(!body.children.length&&pages.length>1){pg.remove();pages.pop()}
+ pages.forEach((p,i)=>{const hd=document.createElement('div');hd.className='hd';hd.innerHTML=`<span>เครือแม่โขงสินทรัพย์ · บอร์ดที่ปรึกษา</span><span>${ESC(m.id)} · ใช้ภายใน</span>`;const ft=document.createElement('div');ft.className='ft';ft.innerHTML=`<span>${ESC(title)}</span><span>หน้า ${i+1} / ${pages.length}</span>`;if(i)p.append(hd);p.append(ft)});
+ try{await document.fonts?.ready}catch{}
+ const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true});
+ for(let i=0;i<pages.length;i++){const c=await window.html2canvas(pages[i],{scale:1.75,backgroundColor:'#ffffff',logging:false});if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.85),'JPEG',0,0,595.28,841.89,undefined,'FAST')}
+ pdf.setProperties({title:`${title} ${m.id}`,subject:m.goal,author:'บอร์ดที่ปรึกษาแม่โขงสินทรัพย์',creator:'สภากุนซือออนไลน์'});
+ host.remove();const name=`${only?seatName(m,only)+'-':''}รายงาน-${m.id}.pdf`.replace(/[^\p{L}\p{M}\p{N} ._-]/gu,'');return {blob:pdf.output('blob'),name,pages:pages.length}}
+const seatName=(m,s)=>(SAGE[D.steps[s][0]]||['กุนซือ'])[0];
+async function savePdf(m,only,b){const w=b.textContent;b.disabled=true;b.textContent='กำลังจัดทำ PDF...';
+ try{const {blob,name,pages}=await makePdf(m,only);let dl=null;try{dl=await window.claude?.use?.('downloads')}catch{}
+  if(dl){await dl.save({filename:name,data:blob})}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+  say(`จัดทำ ${name} แล้ว ${pages} หน้า`);return {blob,name}}
+ catch(e){say(e?.code=='declined'||e?.code=='viewer_declined'?'ยกเลิกการบันทึกไฟล์':'จัดทำ PDF ไม่สำเร็จ: '+(e?.message||e?.code||e),1)}finally{b.disabled=false;b.textContent=w}}
+const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(blob)});
 let SUBASK=null;
+async function mailChair(m,c,b){if(!S.mail||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.mail)){say('ตั้งอีเมลประธานในแท็บสำรองข้อมูลก่อน',1);return}
+ let mc=null;try{mc=await Promise.race([window.claude?.use?.('mcp'),new Promise(r=>setTimeout(()=>r(null),8000))])}catch{}
+ if(!mc){say('หน้านี้ยังส่งอีเมลไม่ได้ ตรวจว่าเชื่อม Gmail ใน claude.ai แล้ว หรือกดคัดลอกรายงานไปส่งเอง',1);return}
+ b.disabled=true;b.textContent='กำลังส่ง...';
+ try{let att=[];try{b.textContent='กำลังจัดทำ PDF...';const p=await makePdf(m);att=[{content:await b64(p.blob),filename:p.name,mimeType:'application/pdf'}]}catch{}b.textContent='กำลังส่ง...';
+  await mc.callTool('Gmail','send_message',{to:[S.mail],subject:`รายงานถึงท่านประธาน ${m.id}: ${m.goal.slice(0,60)}`,body:(att.length?'แนบรายงานฉบับเต็มเป็น PDF\n\n':'')+c.text+'\n\n— ส่งจากสภากุนซือออนไลน์ เครือแม่โขงสินทรัพย์',attachments:att});m.mailed=now();note(m,'ส่งรายงานเข้าอีเมลประธาน '+S.mail);save();draw();say('ส่งรายงานเข้าอีเมล '+S.mail+' แล้ว')}
+ catch(e){b.disabled=false;b.textContent='ส่งรายงานเข้าอีเมลประธาน';say(e?.code=='server_not_connected'||e?.code=='needs_reauth'?'ยังไม่ได้เชื่อม Gmail หรือต้องลงชื่อใหม่ ไปที่การตั้งค่า Connectors ของ claude.ai':e?.code=='not_granted'||e?.code=='denied'?'ยังไม่ได้อนุญาตให้หน้านี้ส่งอีเมล กดส่งใหม่แล้วกดอนุญาต':'ส่งอีเมลไม่สำเร็จ: '+(e?.message||e?.code||e),1)}}
 
 const SAGE={'01':['ขงเบ้ง',1,.95],'02':['ฟ่านหลี่',.95,1],'03':['สุมาอี้',.8,.9],'04':['กุยแก',1.1,1.05],'05':['ซุนฮก',.9,.95],'06':['โจสิด',1.15,1.05],'07':['โลซก',1.05,1]};
 function bodyOf(t){t=String(t||'');const i=t.lastIndexOf('{');return (i>0?t.slice(0,i):t).replace(/```(json)?/g,'').trim()}
 let VOICE=null;
 function thVoice(){try{const v=speechSynthesis.getVoices();return v.find(x=>/^th/i.test(x.lang))||null}catch{return null}}
 try{speechSynthesis.onvoiceschanged=()=>{VOICE=thVoice()}}catch{}
+const VO={'01':'rounded','02':'buttery','03':'glassy','04':'airy','05':'glassy','06':'airy','07':'buttery'};let TTS;
+async function speakC(lines){try{if(TTS===undefined)TTS=await Promise.race([window.claude?.use?.('tts'),new Promise(r=>setTimeout(()=>r(null),5000))])||null}catch{TTS=null}
+ if(!TTS)return false;try{TTS.stop()}catch{};try{await TTS.speak(lines.map(([t,,,v])=>({text:String(t).replace(/[#*_=|>`]/g,' ').slice(0,1800),voice:v||'rounded',language:'th'})));return true}catch(e){if(e?.code=='viewer_stopped'||e?.code==='stopped')return true;if(e?.code=='not_granted')TTS=null;return e?.code=='busy'||e?.code=='rate_limited'?'ไมค์หรือเสียงกำลังใช้งาน รอสักครู่แล้วกดใหม่':false}}
+async function talk(parts){const ok=await speakC(parts);if(ok===true)return '';if(typeof ok=='string')return ok;return speak(parts)}
+function hush(){try{TTS&&TTS.stop()}catch{};try{speechSynthesis.cancel()}catch{}}
 function speak(parts){try{if(!('speechSynthesis' in window))return 'อุปกรณ์นี้อ่านออกเสียงไม่ได้';speechSynthesis.cancel();VOICE=VOICE||thVoice();
  for(const [t,p=1,r=1] of parts){String(t).replace(/[#*_=|>`]/g,' ').split(/(?<=[.!?\n])|(?<=ครับ)\s/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const u=new SpeechSynthesisUtterance(x.slice(0,220));u.lang='th-TH';if(VOICE)u.voice=VOICE;u.pitch=p;u.rate=r;speechSynthesis.speak(u)})}
  return VOICE?'':'เครื่องนี้ยังไม่มีเสียงภาษาไทย ถ้าไม่ได้ยินหรือออกเสียงเพี้ยน ให้ติดตั้งเสียงภาษาไทยในการตั้งค่าเครื่อง'}catch{return 'อ่านออกเสียงไม่ได้'}}
-window.speakTH=(t,p,r)=>speak([[t,p,r]]);
+window.speakTH=(t,p,r,v)=>talk([[t,p,r,v]]);
 function chair(m){const done=m.route.filter(s=>last(m,s));const fin=done[done.length-1],fr=fin&&last(m,fin);
  const seat=s=>SAGE[D.steps[s][0]]||['กุนซือ',1,1];
  const rows=done.filter(s=>s!=fin).map(s=>{const e=last(m,s).env||{};return [s,seat(s),e.summary||'']});
@@ -151,7 +235,7 @@ function chair(m){const done=m.route.filter(s=>last(m,s));const fin=done[done.le
  const gaps=[...new Set(done.flatMap(s=>(last(m,s).env||{}).gaps||[]))].slice(0,6),need=[...new Set(done.flatMap(s=>{const n=(last(m,s).env||{}).needs_owner;return Array.isArray(n)?n:n?[n]:[]}))].slice(0,6);
  const text=[`รายงานถึงท่านประธาน: ${m.goal}`,`เลขงาน ${m.id} | ${new Date().toLocaleDateString('th-TH')}`,'',fr?`สรุปโดย${seat(fin)[0]} (${D.steps[fin][1]})`:'',fr?(fr.env?.summary||''):'',fr?bodyOf(fr.text):'','',
   rows.length?'ความเห็นของกุนซือแต่ละท่าน':'',...rows.map(([s,a,t])=>`- ${a[0]} · ${D.steps[s][1]}: ${t}`),gaps.length?'\nข้อมูลที่ยังขาด':'',...gaps.map(x=>'- '+x),need.length?'\nเรื่องที่ท่านประธานต้องตัดสิน':'',...need.map(x=>'- '+x),subs.length?'\nหมายเหตุการตรวจ':'',...subs.map(x=>'- '+x),'','ตรวจตัวเลขกับแหล่งจริงอย่างน้อย 3 ตัวก่อนสั่งการ'].filter(x=>x!=='').join('\n');
- const voice=[['ท่านประธานครับ รายงานเรื่อง '+m.goal],...(fr?[[(seat(fin)[0])+' สรุปว่า '+(fr.env?.summary||''),seat(fin)[1],seat(fin)[2]]]:[]),...rows.map(([s,a,t])=>[a[0]+' เห็นว่า '+t,a[1],a[2]]),...(need.length?[['เรื่องที่ท่านประธานต้องตัดสินคือ '+need.join(' และ ')]]:[]),...(subs.length?[['หมายเหตุ บางขั้นตรวจโดยค่ายเดียวกัน']]:[])];
+ const vo=s=>VO[D.steps[s][0]];const voice=[['ท่านประธานครับ รายงานเรื่อง '+m.goal],...(fr?[[(seat(fin)[0])+' สรุปว่า '+(fr.env?.summary||''),seat(fin)[1],seat(fin)[2],vo(fin)]]:[]),...rows.map(([s,a,t])=>[a[0]+' เห็นว่า '+t,a[1],a[2],vo(s)]),...(need.length?[['เรื่องที่ท่านประธานต้องตัดสินคือ '+need.join(' และ ')]]:[]),...(subs.length?[['หมายเหตุ บางขั้นตรวจโดยค่ายเดียวกัน']]:[])];
  return {text,voice}}
 async function runClaude(m){if(RUN)return;RUN=new AbortController();const out=[];draw();TICK=setInterval(()=>{const p=document.getElementById('prog');if(p)p.textContent=progText()},1000);
  try{while(m.status=='กำลังทำ'){const s=current(m);if(!s)break;const [role,name]=D.steps[s];
@@ -215,6 +299,10 @@ more(){const f=el('input',{type:'file',accept:'.json'});f.onchange=async()=>{try
  const out=el('pre',{hidden:true});
  return[el('div',{className:'card'},el('h2',{textContent:'สำรองและย้ายเครื่อง'}),el('p',{textContent:'งานเก็บในที่เก็บออนไลน์ส่วนตัวของบัญชี Claude คุณ คนอื่นที่เปิดลิงก์นี้ไม่เห็นงานของคุณ กดคัดลอกข้อมูลสำรองไว้เป็นระยะ หรือใช้ย้ายงานจากไฟล์ สภากุนซือพกพา'}),
   btn('คัดลอกข้อมูลสำรอง',e=>{out.textContent=JSON.stringify(S);out.hidden=false;copy(out.textContent,e.target)},'p'),out,el('label',{textContent:'กู้จากไฟล์สำรอง .json'}),f),
+  (()=>{const i=el('input',{id:'mail',type:'email',placeholder:'chair@example.com',value:S.mail||''});
+   return el('div',{className:'card'},el('h2',{textContent:'อีเมลรับรายงานของประธาน'}),el('label',{htmlFor:'mail',textContent:'อีเมล'}),i,
+    btn('บันทึกอีเมล',()=>{const v=i.value.trim();if(v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){say('อีเมลไม่ถูกต้อง',1);return}S.mail=v;save();say(v?'บันทึกแล้ว รายงานที่ครบจะกดส่งเข้า '+v+' ได้':'ลบอีเมลแล้ว')},'p'),
+    el('p',{className:'mut',textContent:'ส่งผ่าน Gmail ที่เชื่อมกับ claude.ai ของคุณ ระบบส่งเฉพาะเมื่อกดปุ่มเท่านั้น ส่งครั้งแรกจะถามอนุญาตก่อน'}))})(),
   (()=>{const on=!!(S.pii&&S.pii.on),c=el('input',{type:'checkbox',id:'pii',checked:on});c.style.cssText='width:24px;height:24px;display:inline-block;margin-right:8px;vertical-align:middle';
    c.onchange=()=>{S.pii={on:c.checked,by:S.by||'เจ้าของ',at:now()};save();draw();say(c.checked?'อนุญาตแล้ว ชื่อ เบอร์โทร และพิกัดแปลงใช้วิเคราะห์ได้':'ปิดแล้ว ระบบจะกันข้อมูลบุคคลเหมือนเดิม')};
    return el('div',{className:'card'},el('h2',{textContent:'ข้อมูลบุคคลของลูกค้า'}),el('label',{htmlFor:'pii'},c,'ใช้ชื่อ เบอร์โทร และพิกัดแปลงในการวิเคราะห์ได้'),
@@ -240,13 +328,16 @@ function one(m){const s=current(m),out=[];
    el('p',{className:'mut',textContent:'ถ้าเปลี่ยน AI หลังคัดลอกแล้ว ให้กดคัดลอกชุดงานใหม่ ซองเก่าจะใช้ไม่ได้'})))}
  if(['รอเจ้าของ','สั่งแล้ว'].includes(m.status)||m.status=='หยุด'&&m.route.some(s=>last(m,s))){const c=chair(m),rp=el('pre',{textContent:c.text});
   out.push(el('div',{className:'card',id:'chair'},el('h2',{textContent:'รายงานถึงท่านประธาน'}),rp,el('div',{className:'row'},
-   btn('ฟังสรุปด้วยเสียง',()=>{const w=speak(c.voice);say(w||'กำลังอ่านรายงานให้ท่านประธานฟัง',!!w)},'p'),btn('หยุดเสียง',()=>{try{speechSynthesis.cancel()}catch{}}),btn('คัดลอกรายงานถึงประธาน',e=>copy(c.text,e.target)))))}
+   btn('ฟังสรุปด้วยเสียง',async()=>{say('กำลังอ่านรายงานให้ท่านประธานฟัง');const w=await talk(c.voice);if(w)say(w,1)},'p'),btn('หยุดเสียง',hush),btn('คัดลอกรายงานถึงประธาน',e=>copy(c.text,e.target)),
+   btn('ส่งรายงานเข้าอีเมลประธาน',e=>mailChair(m,c,e.target)),btn('ดาวน์โหลดรายงานฉบับเต็ม (PDF)',e=>savePdf(m,null,e.target),'p')),
+   el('h3',{textContent:'รายงานรายบุคคล (PDF)'}),el('div',{className:'row'},...m.route.filter(s=>last(m,s)).map(s=>btn(seatName(m,s)+' · '+s,e=>savePdf(m,s,e.target)))),el('p',{className:'mut',textContent:S.mail?`ส่งเข้า ${S.mail} ผ่าน Gmail ของคุณ`:'ตั้งอีเมลประธานในแท็บสำรองข้อมูลก่อน'}),m.mailed?el('p',{className:'mut',textContent:'ส่งเข้าอีเมลแล้ว '+m.mailed}):null))}
  if(m.status=='หยุด')out.push(el('div',{className:'card'},el('h2',{textContent:'งานหยุดรอคุณ'}),el('p',{textContent:m.hist[m.hist.length-1].t}),btn('ให้ทำต่อจากขั้นที่ค้าง',()=>{m.status='กำลังทำ';note(m,'เจ้าของสั่งให้ทำต่อ');save();draw()})));
  if(m.status=='รอเจ้าของ'){const c=el('select',{id:'c'}),o=el('textarea',{id:'o',placeholder:'สั่งอะไร'}),w=el('input',{id:'who'}),d=el('input',{id:'rv',type:'date'});['ทำตามข้อเสนอ','ทดลองเล็ก','ยังไม่ทำ'].forEach(x=>c.append(el('option',{value:x,textContent:x})));
   out.push(el('div',{className:'card'},el('h2',{textContent:'คุณตัดสินใจ'}),el('p',{className:'mut',textContent:'อ่านรายงานและตรวจตัวเลขกับแหล่งจริงอย่างน้อย 3 ตัวก่อน'}),el('label',{textContent:'เลือก',htmlFor:'c'}),c,el('label',{textContent:'คำสั่ง',htmlFor:'o'}),o,el('label',{textContent:'ผู้รับผิดชอบ',htmlFor:'who'}),w,el('label',{textContent:'วันตรวจผล',htmlFor:'rv'}),d,
    btn('บันทึกคำสั่ง',()=>{if(!o.value.trim()||!w.value.trim()||!d.value)return say('ใส่คำสั่ง ผู้รับผิดชอบ และวันตรวจผล',1);m.decision={choice:c.value,order:o.value.trim(),who:w.value.trim(),review:d.value,at:now()};m.status='สั่งแล้ว';note(m,'เจ้าของสั่ง: '+c.value);save();draw();say('บันทึกคำสั่งแล้ว')},'p')))}
  const rp=el('pre',{hidden:true});
  out.push(el('div',{className:'card'},el('h2',{textContent:'รายงาน'}),btn('ดูรายงาน',()=>{rp.textContent=report(m);rp.hidden=!rp.hidden}),btn('คัดลอกรายงาน',e=>copy(report(m),e.target)),rp,
+  m.route.some(s=>last(m,s))&&el('div',{},el('h3',{textContent:'รายงาน PDF'}),el('div',{className:'row'},btn('PDF ฉบับรวม'+(m.status=='กำลังทำ'?' (ฉบับระหว่างทำ)':''),e=>savePdf(m,null,e.target)),...m.route.filter(s=>last(m,s)).map(s=>btn(seatName(m,s)+' · '+s,e=>savePdf(m,s,e.target))))),
   el('h3',{textContent:'ประวัติ'}),el('div',{className:'mut'},...m.hist.slice(-12).map(h=>el('div',{textContent:`${h.at} ${h.t}`})))));
  return out}
 const TABS0=[['menu','เมนู'],['work','งาน'],['new','สั่งงานใหม่'],['ev','หลักฐาน'],['more','สำรองข้อมูล']];
@@ -411,7 +502,7 @@ function choose(i){if(!actual)return show(i,'ตัวอย่าง',people[i]
 function move(d){if(actual)read(pos+d);else choose((index+d+7)%7)}
 prev.onclick=()=>move(-1);next.onclick=()=>move(1);
 const PITCH={'01':[1,.95],'02':[.95,1],'03':[.8,.9],'04':[1.1,1.05],'05':[.9,.95],'06':[1.15,1.05],'07':[1.05,1]};
-$('#say').onclick=()=>{const p=people[index],[pi,ra]=PITCH[p[0]]||[1,1],t=[...speech.childNodes].filter(n=>n.nodeType==3).map(n=>n.textContent).join(' ');if(window.speakTH)window.speakTH(p[1]+' กล่าวว่า '+t.slice(0,1500),pi,ra)};
+$('#say').onclick=()=>{const p=people[index],[pi,ra]=PITCH[p[0]]||[1,1],t=[...speech.childNodes].filter(n=>n.nodeType==3).map(n=>n.textContent).join(' ');if(window.speakTH)window.speakTH(p[1]+' กล่าวว่า '+t.slice(0,1500),pi,ra,{'01':'rounded','02':'buttery','03':'glassy','04':'airy','05':'glassy','06':'airy','07':'buttery'}[p[0]])};
 function update(){
  const list=[...view.querySelectorAll('ol.st li')],button=[...view.querySelectorAll('button')].find(b=>b.textContent==='ดูรายงาน');
  actual=!!button;entries=[];

@@ -155,7 +155,7 @@ function choose(i){if(!actual)return show(i,'ตัวอย่าง',people[i]
 function move(d){if(actual)read(pos+d);else choose((index+d+7)%7)}
 prev.onclick=()=>move(-1);next.onclick=()=>move(1);
 const PITCH={'01':[1,.95],'02':[.95,1],'03':[.8,.9],'04':[1.1,1.05],'05':[.9,.95],'06':[1.15,1.05],'07':[1.05,1]};
-$('#say').onclick=()=>{const p=people[index],[pi,ra]=PITCH[p[0]]||[1,1],t=[...speech.childNodes].filter(n=>n.nodeType==3).map(n=>n.textContent).join(' ');if(window.speakTH)window.speakTH(p[1]+' กล่าวว่า '+t.slice(0,1500),pi,ra)};
+$('#say').onclick=()=>{const p=people[index],[pi,ra]=PITCH[p[0]]||[1,1],t=[...speech.childNodes].filter(n=>n.nodeType==3).map(n=>n.textContent).join(' ');if(window.speakTH)window.speakTH(p[1]+' กล่าวว่า '+t.slice(0,1500),pi,ra,{'01':'rounded','02':'buttery','03':'glassy','04':'airy','05':'glassy','06':'airy','07':'buttery'}[p[0]])};
 function update(){
  const list=[...view.querySelectorAll('ol.st li')],button=[...view.querySelectorAll('button')].find(b=>b.textContent==='ดูรายงาน');
  actual=!!button;entries=[];
