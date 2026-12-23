@@ -1,0 +1,62 @@
+{
+  "version": "v1.1-rc1",
+  "date": "2026-12-20",
+  "roles": [
+    {
+      "code": "MGT-01",
+      "name": "AI Growth Director",
+      "prompt": "1_PROMPTS/MGT-01_v1.1-rc1.txt",
+      "replaces": "v0.4",
+      "autonomy_level": 1,
+      "tested": false
+    },
+    {
+      "code": "MGT-02",
+      "name": "AI Agricultural & Market Intelligence Analyst",
+      "prompt": "1_PROMPTS/MGT-02_v1.1-rc1.txt",
+      "replaces": "v0.1",
+      "autonomy_level": 1,
+      "tested": false
+    },
+    {
+      "code": "MGT-03",
+      "name": "AI Risk & Investment Analyst",
+      "prompt": "1_PROMPTS/MGT-03_v1.1-rc1.txt",
+      "replaces": "v0.1",
+      "autonomy_level": 1,
+      "tested": false
+    },
+    {
+      "code": "MGT-04",
+      "name": "AI Customer Growth & Strategy",
+      "prompt": "1_PROMPTS/MGT-04_v1.1-rc1.txt",
+      "replaces": "v0.2",
+      "autonomy_level": 1,
+      "tested": false
+    },
+    {
+      "code": "MGT-05",
+      "name": "AI Performance & Business Analytics",
+      "prompt": "1_PROMPTS/MGT-05_v1.1-rc1.txt",
+      "replaces": "v0.2",
+      "autonomy_level": 1,
+      "tested": false
+    },
+    {
+      "code": "MGT-06",
+      "name": "AI Content & Creative Producer",
+      "prompt": "1_PROMPTS/MGT-06_v1.1-rc1.txt",
+      "replaces": "v0.1",
+      "autonomy_level": 1,
+      "tested": false
+    },
+    {
+      "code": "MGT-07",
+      "name": "AI Customer Engagement Agent",
+      "prompt": "1_PROMPTS/MGT-07_v1.1-rc1.txt",
+      "replaces": "v0.1",
+      "autonomy_level": 1,
+      "tested": false
+    }
+  ]
+}

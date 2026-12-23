@@ -1,0 +1,74 @@
+[
+  {
+    "id": "BU-01",
+    "name": "โรงสี แม่โขงพืชผล",
+    "status": "เปิด",
+    "data_owner": "",
+    "confirmed_by": "",
+    "confirmed_at": ""
+  },
+  {
+    "id": "BU-02",
+    "name": "ศูนย์เพาะกล้าข้าวนครพนม",
+    "status": "เปิด",
+    "data_owner": "",
+    "confirmed_by": "",
+    "confirmed_at": ""
+  },
+  {
+    "id": "BU-03",
+    "name": "บริการรถดำนา",
+    "status": "เปิด",
+    "data_owner": "",
+    "confirmed_by": "",
+    "confirmed_at": ""
+  },
+  {
+    "id": "BU-04",
+    "name": "โรงทำสะอาดและคัดเมล็ดพันธุ์",
+    "status": "เปิด",
+    "data_owner": "",
+    "confirmed_by": "",
+    "confirmed_at": ""
+  },
+  {
+    "id": "BU-05",
+    "name": "แม่โขงสินทรัพย์อาหารสัตว์",
+    "status": "ทดลอง",
+    "data_owner": "",
+    "confirmed_by": "",
+    "confirmed_at": ""
+  },
+  {
+    "id": "BU-06",
+    "name": "แม่โขงสินทรัพย์คลินิกเกษตร",
+    "status": "แผน",
+    "data_owner": "",
+    "confirmed_by": "",
+    "confirmed_at": ""
+  },
+  {
+    "id": "BU-07",
+    "name": "ตลาดข้าว เล้าข้าวไทเฮา",
+    "status": "แผน",
+    "data_owner": "",
+    "confirmed_by": "",
+    "confirmed_at": ""
+  },
+  {
+    "id": "BU-08",
+    "name": "แม่โขงเกษตรแม่นยำ",
+    "status": "สนับสนุน",
+    "data_owner": "",
+    "confirmed_by": "",
+    "confirmed_at": ""
+  },
+  {
+    "id": "BU-09",
+    "name": "แม่โขงสินทรัพย์ก่อสร้าง",
+    "status": "สนับสนุน",
+    "data_owner": "",
+    "confirmed_by": "",
+    "confirmed_at": ""
+  }
+]

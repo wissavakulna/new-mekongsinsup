@@ -1,0 +1,13 @@
+{
+  "id": "EXAMPLE-01",
+  "ref": "MGT-WO-010",
+  "unit": "BU-04",
+  "channels": ["facebook", "line"],
+  "type": "text",
+  "text": "ก่อนเก็บข้าวไว้ทำพันธุ์ เอามาทำสะอาดและคัดเมล็ดก่อนได้ครับ ค่าบริการ 20 บาทต่อกระสอบ รวมรับส่ง ทักถามเจ้าหน้าที่ได้เลย",
+  "media": "",
+  "claims": ["F-003"],
+  "media_rights": "unknown",
+  "people": "unknown",
+  "ai_generated": false
+}

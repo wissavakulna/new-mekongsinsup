@@ -1,0 +1,7 @@
+secrets.local.json
+python_path.txt
+5_HUB/inbox/*
+5_HUB/records/*
+5_HUB/outbox/*
+!.gitkeep
+__pycache__/

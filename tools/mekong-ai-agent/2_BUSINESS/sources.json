@@ -1,0 +1,641 @@
+[
+ {
+  "id": "S-01",
+  "name": "บันทึกการรับบริการสีข้าว (Google Sheet เดิม)",
+  "category": "ภายใน",
+  "roles": [
+   "03",
+   "04",
+   "05"
+  ],
+  "access": "ส่งออก CSV แล้ววางใน inbox",
+  "format": "แผ่น ข้อมูลการรับบริการ",
+  "level": "ภายใน",
+  "frequency": "รายสัปดาห์",
+  "max_age_days": 14,
+  "status": "พร้อมนำเข้า",
+  "used_for": "กระสอบเข้า ครั้งบริการ การใช้ซ้ำ ชนิดข้าว",
+  "url": "",
+  "note": "เจ้าของแจ้งว่าข้อมูลใหม่ย้ายไป Firebase แล้ว ไฟล์นี้จึงใช้เป็นข้อมูลย้อนหลัง",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-02",
+  "name": "บันทึกขายรำ ข้าวปลาย และสินค้า (Google Sheet เดิม)",
+  "category": "ภายใน",
+  "roles": [
+   "03",
+   "05"
+  ],
+  "access": "ส่งออก CSV แล้ววางใน inbox",
+  "format": "แผ่น ขายของ",
+  "level": "ภายใน",
+  "frequency": "รายสัปดาห์",
+  "max_age_days": 14,
+  "status": "พร้อมนำเข้า",
+  "used_for": "จำนวนกระสอบที่ขายรายชนิด โปรแกรมไม่อ่านยอดเงิน",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-03",
+  "name": "คำสั่งซื้อกล้าและดำนา (ฐานข้อมูลศูนย์เพาะกล้า)",
+  "category": "ภายใน",
+  "roles": [
+   "03",
+   "04",
+   "05"
+  ],
+  "access": "ส่งออก CSV แล้ววางใน inbox",
+  "format": "แผ่น สัญญาและใบสั่งซื้อ",
+  "level": "ภายใน",
+  "frequency": "รายสัปดาห์ช่วงฤดู",
+  "max_age_days": 14,
+  "status": "พร้อมนำเข้า",
+  "used_for": "ถาด ไร่ สถานะงาน และการใช้หลายบริการ",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-04",
+  "name": "ระบบโรงสีบน Firebase",
+  "category": "ภายใน",
+  "roles": [
+   "03",
+   "05"
+  ],
+  "access": "ช่องสรุปยอดบน Cloud Run",
+  "format": "JSON ตามแบบใน CONNECT-TH.html",
+  "level": "ภายใน",
+  "frequency": "รายวัน",
+  "max_age_days": 3,
+  "status": "ยังไม่เชื่อม",
+  "used_for": "แทน S-01 และ S-02 เมื่อผู้ดูแลระบบเปิดช่องสรุปยอด",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-05",
+  "name": "บันทึกรถดำนารายวัน",
+  "category": "ภายใน",
+  "roles": [
+   "03",
+   "04",
+   "05"
+  ],
+  "access": "กรอกไฟล์แบบ CSV",
+  "format": "แบบ transplant_daily.csv",
+  "level": "ภายใน",
+  "frequency": "รายวันช่วงฤดู",
+  "max_age_days": 3,
+  "status": "พร้อมนำเข้า",
+  "used_for": "ไร่ต่อวันจริง เวลาย้ายแปลง เวลาซ่อม",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-06",
+  "name": "บันทึกถาดกล้ารายวัน",
+  "category": "ภายใน",
+  "roles": [
+   "03",
+   "05"
+  ],
+  "access": "กรอกไฟล์แบบ CSV",
+  "format": "แบบ nursery_daily.csv",
+  "level": "ภายใน",
+  "frequency": "รายวันช่วงฤดู",
+  "max_age_days": 3,
+  "status": "พร้อมนำเข้า",
+  "used_for": "ถาดเพาะ เสีย ส่งมอบ คงเหลือ",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-07",
+  "name": "บันทึกคัดเมล็ดพันธุ์",
+  "category": "ภายใน",
+  "roles": [
+   "03",
+   "05"
+  ],
+  "access": "กรอกไฟล์แบบ CSV",
+  "format": "แบบ seedclean_daily.csv",
+  "level": "ภายใน",
+  "frequency": "รายวันที่เปิด",
+  "max_age_days": 7,
+  "status": "พร้อมนำเข้า",
+  "used_for": "กระสอบเข้าออก อัตราคัดทิ้ง",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-08",
+  "name": "อาหารสัตว์",
+  "category": "ภายใน",
+  "roles": [
+   "03",
+   "05"
+  ],
+  "access": "กรอกไฟล์แบบ CSV",
+  "format": "แบบ feed_daily.csv",
+  "level": "ภายใน",
+  "frequency": "รายสัปดาห์",
+  "max_age_days": 14,
+  "status": "พร้อมนำเข้า",
+  "used_for": "ขายและคงเหลือ",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-09",
+  "name": "ลูกค้ารู้จักเราจากไหน",
+  "category": "ภายใน",
+  "roles": [
+   "04",
+   "05",
+   "07"
+  ],
+  "access": "กรอกไฟล์แบบ CSV",
+  "format": "แบบ customer_source.csv",
+  "level": "ภายใน",
+  "frequency": "รายสัปดาห์",
+  "max_age_days": 14,
+  "status": "พร้อมนำเข้า",
+  "used_for": "เชื่อมสื่อกับงานจริงโดยไม่มีชื่อคน",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-10",
+  "name": "แปลงนา GIS และชุดดินรายแปลง",
+  "category": "ภายใน",
+  "roles": [
+   "คน"
+  ],
+  "access": "ไม่ส่งเข้า AI",
+  "format": "geojson",
+  "level": "ลับ",
+  "frequency": "ตามงาน",
+  "max_age_days": 365,
+  "status": "ปิดกั้น",
+  "used_for": "ใช้ในระบบ NRSC เท่านั้น",
+  "url": "",
+  "note": "มีชื่อและพิกัดแปลง",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-11",
+  "name": "สมาชิก พนักงาน ค่าแรง เงินสดรายวัน",
+  "category": "ภายใน",
+  "roles": [
+   "คน"
+  ],
+  "access": "ไม่ส่งเข้า AI",
+  "format": "Google Sheet",
+  "level": "ลับ",
+  "frequency": "ตามงาน",
+  "max_age_days": 365,
+  "status": "ปิดกั้น",
+  "used_for": "ให้คนที่มีหน้าที่ดูเท่านั้น",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-12",
+  "name": "คำถามลูกค้าจาก LINE OA",
+  "category": "ภายใน",
+  "roles": [
+   "04",
+   "07"
+  ],
+  "access": "สรุปจำนวนรายหัวข้อ",
+  "format": "พิมพ์เป็นหลักฐาน",
+  "level": "ภายใน",
+  "frequency": "รายสัปดาห์",
+  "max_age_days": 14,
+  "status": "คนบันทึก",
+  "used_for": "หัวข้อคำถามซ้ำ ไม่คัดลอกข้อความลูกค้า",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-13",
+  "name": "ผลโพสต์โซเชียล",
+  "category": "ภายใน",
+  "roles": [
+   "04",
+   "05",
+   "06"
+  ],
+  "access": "คนอ่านจาก Meta และ LINE แล้วบันทึก",
+  "format": "พิมพ์เป็นหลักฐาน",
+  "level": "ภายใน",
+  "frequency": "รายสัปดาห์",
+  "max_age_days": 14,
+  "status": "คนบันทึก",
+  "used_for": "ยอดเข้าถึง ข้อความที่ทักมา",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-14",
+  "name": "คลังคลิปและภาพงานจริง",
+  "category": "ภายใน",
+  "roles": [
+   "06"
+  ],
+  "access": "รายชื่อไฟล์จาก Video Studio",
+  "format": "ชื่อไฟล์ติดป้ายกิจกรรม",
+  "level": "ภายใน",
+  "frequency": "เมื่อมีคลิปใหม่",
+  "max_age_days": 90,
+  "status": "คนบันทึก",
+  "used_for": "เลือกภาพให้ตรงเรื่อง",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-15",
+  "name": "ผลตรวจและแบบจำลอง DSSARA / Crop Modeling",
+  "category": "ภายใน",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "ผู้เชี่ยวชาญส่งสรุปที่ตรวจแล้ว",
+  "format": "พิมพ์เป็นหลักฐาน",
+  "level": "ภายใน",
+  "frequency": "ตามฤดู",
+  "max_age_days": 180,
+  "status": "คนบันทึก",
+  "used_for": "เป้าผลผลิตและความเสี่ยงรายฤดู",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-21",
+  "name": "NASA POWER อากาศรายวันย้อนหลัง",
+  "category": "อากาศ",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "ปุ่มดึงข้อมูลในโปรแกรม",
+  "format": "JSON ไม่ใช้คีย์",
+  "level": "สาธารณะ",
+  "frequency": "รายสัปดาห์",
+  "max_age_days": 10,
+  "status": "เชื่อมในโปรแกรม",
+  "used_for": "ฝนและอุณหภูมิย้อนหลัง",
+  "url": "https://power.larc.nasa.gov/docs/services/api/temporal/daily/",
+  "note": "ค่าประมาณจากตารางกริด 0.5 องศา ไม่ใช่สถานีในแปลง และล่าช้าหลายวัน",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-22",
+  "name": "กรมอุตุนิยมวิทยา พยากรณ์และข้อมูลเปิด",
+  "category": "อากาศ",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "เว็บหรือ API",
+  "format": "JSON / XML",
+  "level": "สาธารณะ",
+  "frequency": "รายวันช่วงฤดู",
+  "max_age_days": 3,
+  "status": "คนบันทึก",
+  "used_for": "พยากรณ์ 7 วันและรายฤดู",
+  "url": "https://data.tmd.go.th/",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-23",
+  "name": "GISTDA พื้นที่น้ำท่วมจากดาวเทียม",
+  "category": "น้ำและภัย",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "API ต้องสมัครคีย์",
+  "format": "JSON",
+  "level": "สาธารณะ",
+  "frequency": "ช่วงน้ำหลาก",
+  "max_age_days": 3,
+  "status": "รอสมัครคีย์",
+  "used_for": "น้ำท่วมราย 1 วัน",
+  "url": "https://opendata.gistda.or.th/en/dataset/disasters-03",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-24",
+  "name": "GISTDA น้ำท่วมซ้ำซาก",
+  "category": "น้ำและภัย",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "API ต้องสมัครคีย์",
+  "format": "JSON",
+  "level": "สาธารณะ",
+  "frequency": "รายปี",
+  "max_age_days": 365,
+  "status": "รอสมัครคีย์",
+  "used_for": "ความเสี่ยงพื้นที่รับงาน",
+  "url": "https://opendata.gistda.or.th/en/dataset/disasters-01/resource/6533f035-7b40-47ba-ad62-5d99fa4969e4",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-25",
+  "name": "GISTDA ภัยแล้งซ้ำซาก",
+  "category": "น้ำและภัย",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "API ต้องสมัครคีย์",
+  "format": "JSON",
+  "level": "สาธารณะ",
+  "frequency": "รายปี",
+  "max_age_days": 365,
+  "status": "รอสมัครคีย์",
+  "used_for": "ความเสี่ยงพื้นที่รับงาน",
+  "url": "https://opendata.gistda.or.th/en/dataset/disasters-02",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-26",
+  "name": "GISTDA พื้นที่ปลูกข้าวราย 2 สัปดาห์",
+  "category": "ผลิตข้าว",
+  "roles": [
+   "02",
+   "04"
+  ],
+  "access": "API ต้องสมัครคีย์",
+  "format": "JSON",
+  "level": "สาธารณะ",
+  "frequency": "ราย 2 สัปดาห์ช่วงฤดู",
+  "max_age_days": 20,
+  "status": "รอสมัครคีย์",
+  "used_for": "ช่วงปลูกจริงและอายุข้าว",
+  "url": "https://opendata.gistda.or.th/en/dataset/dataset_2024_03/resource/40e47271-f9ae-4408-8e49-a50a4dd8dfd8",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-27",
+  "name": "GISTDA ความชื้นในดินรายสัปดาห์",
+  "category": "น้ำและภัย",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "API ต้องสมัครคีย์",
+  "format": "JSON",
+  "level": "สาธารณะ",
+  "frequency": "รายสัปดาห์",
+  "max_age_days": 14,
+  "status": "รอสมัครคีย์",
+  "used_for": "จังหวะเตรียมดินและดำนา",
+  "url": "https://opendata.gistda.or.th/en/dataset/fundamental-01/resource/7886b9fc-2746-4cfb-8738-846101dab837",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-28",
+  "name": "คลังข้อมูลน้ำแห่งชาติ ThaiWater",
+  "category": "น้ำและภัย",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "เว็บหรือแอป",
+  "format": "คนอ่านค่าแล้วบันทึก",
+  "level": "สาธารณะ",
+  "frequency": "รายวันช่วงน้ำหลาก",
+  "max_age_days": 2,
+  "status": "คนบันทึก",
+  "used_for": "ระดับน้ำและฝน",
+  "url": "https://www.thaiwater.net/",
+  "note": "มีมาตรฐาน API แต่ยังไม่ได้ยืนยันสิทธิ์ใช้สำหรับเอกชน",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-29",
+  "name": "คณะกรรมาธิการแม่น้ำโขง ระดับน้ำนครพนม",
+  "category": "น้ำและภัย",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "เว็บ",
+  "format": "คนอ่านค่าแล้วบันทึก",
+  "level": "สาธารณะ",
+  "frequency": "รายวันช่วงน้ำหลาก",
+  "max_age_days": 2,
+  "status": "คนบันทึก",
+  "used_for": "เตือนน้ำโขงหนุน",
+  "url": "https://portal.mrcmekong.org/",
+  "note": "ลิงก์นี้ยังไม่ได้เปิดตรวจ",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-31",
+  "name": "สศท.3 ข่าวเศรษฐกิจการเกษตรนครพนม",
+  "category": "ผลิตข้าว",
+  "roles": [
+   "02"
+  ],
+  "access": "เว็บ PDF",
+  "format": "คนหรือ AI อ่านแล้วบันทึก",
+  "level": "สาธารณะ",
+  "frequency": "รายเดือน",
+  "max_age_days": 60,
+  "status": "คนบันทึก",
+  "used_for": "เนื้อที่ ผลผลิต ราคาในพื้นที่",
+  "url": "https://zone3.oae.go.th/wp-content/uploads/2025/07/product_np_06_68.pdf",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-32",
+  "name": "สศก. สถานการณ์ข้าวรายสัปดาห์",
+  "category": "ตลาด",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "เว็บ PDF",
+  "format": "คนหรือ AI อ่านแล้วบันทึก",
+  "level": "สาธารณะ",
+  "frequency": "รายสัปดาห์",
+  "max_age_days": 14,
+  "status": "คนบันทึก",
+  "used_for": "ราคาที่เกษตรกรขายได้และภาวะตลาด",
+  "url": "https://oae.go.th/uploads/files/2026/07/07/0dda4a4ab7c5ed80.pdf",
+  "note": "ลิงก์เป็นตัวอย่างฉบับกรกฎาคม 2569 ให้ค้นฉบับล่าสุด",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-33",
+  "name": "ข้อมูลพื้นฐานจังหวัดนครพนม กระทรวงเกษตรฯ",
+  "category": "ผลิตข้าว",
+  "roles": [
+   "02",
+   "04"
+  ],
+  "access": "เว็บ",
+  "format": "คนหรือ AI อ่านแล้วบันทึก",
+  "level": "สาธารณะ",
+  "frequency": "รายเดือน",
+  "max_age_days": 60,
+  "status": "คนบันทึก",
+  "used_for": "เนื้อที่ ชนิดข้าว",
+  "url": "https://www.opsmoac.go.th/nakhonphanom-dwl-files-472791791113",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-34",
+  "name": "data.go.th ผลผลิตข้าวนาปีรายจังหวัด",
+  "category": "ผลิตข้าว",
+  "roles": [
+   "02"
+  ],
+  "access": "ดาวน์โหลด XLSX",
+  "format": "ย้อนหลัง 2557–2562",
+  "level": "สาธารณะ",
+  "frequency": "ใช้เป็นฐาน",
+  "max_age_days": 3650,
+  "status": "คนบันทึก",
+  "used_for": "แนวโน้มระยะยาว",
+  "url": "https://data.go.th/en/dataset/nabc-oae00041",
+  "note": "ข้อมูลเก่า ห้ามใช้แทนสถานการณ์ปัจจุบัน",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-35",
+  "name": "กรมการข้าว พันธุ์ โรค และเทคโนโลยี",
+  "category": "วิชาการ",
+  "roles": [
+   "02",
+   "06"
+  ],
+  "access": "เว็บ",
+  "format": "ผู้เชี่ยวชาญตรวจแล้วบันทึก",
+  "level": "สาธารณะ",
+  "frequency": "ตามเรื่อง",
+  "max_age_days": 365,
+  "status": "คนบันทึก",
+  "used_for": "ข้อวิชาการในสื่อ",
+  "url": "https://www.ricethailand.go.th/",
+  "note": "ลิงก์นี้ยังไม่ได้เปิดตรวจ",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-36",
+  "name": "กรมการค้าภายใน ราคาข้าวเปลือก",
+  "category": "ตลาด",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "เว็บ",
+  "format": "คนอ่านค่าแล้วบันทึก",
+  "level": "สาธารณะ",
+  "frequency": "รายสัปดาห์",
+  "max_age_days": 7,
+  "status": "คนบันทึก",
+  "used_for": "ราคารับซื้อ",
+  "url": "https://www.dit.go.th/",
+  "note": "ลิงก์นี้ยังไม่ได้เปิดตรวจ",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-37",
+  "name": "ราคาส่งออกและตลาดโลก",
+  "category": "ตลาด",
+  "roles": [
+   "02",
+   "03"
+  ],
+  "access": "ข่าวและรายงาน",
+  "format": "คนหรือ AI อ่านแล้วบันทึก",
+  "level": "สาธารณะ",
+  "frequency": "รายเดือน",
+  "max_age_days": 45,
+  "status": "คนบันทึก",
+  "used_for": "ทิศทางราคาหอมมะลิและข้าวขาว",
+  "url": "https://www.businesstoday.co/business/08/12/2026/133556/",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ },
+ {
+  "id": "S-38",
+  "name": "ราคาน้ำมัน ปุ๋ย และค่าแรง",
+  "category": "ต้นทุน",
+  "roles": [
+   "03"
+  ],
+  "access": "คนสำรวจในพื้นที่",
+  "format": "พิมพ์เป็นหลักฐาน",
+  "level": "สาธารณะ",
+  "frequency": "รายเดือน",
+  "max_age_days": 30,
+  "status": "คนบันทึก",
+  "used_for": "ต้นทุนต่อไร่",
+  "url": "",
+  "note": "",
+  "owner": "",
+  "checked": ""
+ }
+]

@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>คู่มือชุด AI Agent แม่โขงสินทรัพย์</title><style>body{font:16px/1.65 "Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif;max-width:780px;margin:auto;padding:20px;color:#1c2621}h1,h2{color:#17412f;line-height:1.3}h1{border-bottom:4px solid #b8892b;padding-bottom:8px}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #bbb;padding:7px 9px;text-align:left;vertical-align:top}code{background:#f1efe6;padding:1px 5px;overflow-wrap:anywhere}.w{border-left:4px solid #a3271d;padding:6px 12px;background:#fbf1ef}@media print{body{padding:0;font-size:12pt}}</style>
+<h1>คู่มือชุด AI Agent แม่โขงสินทรัพย์ v1.2-rc2</h1>
+<p>rc1 หมายถึงฉบับรอทดสอบ ใช้ทดลองได้ แต่ยังไม่ควรปล่อยให้ทำงานโดยไม่มีคนดู แตกไฟล์ ZIP ลงโฟลเดอร์ปกติก่อนใช้ และเก็บ Prompt ชุดเดิมไว้</p>
+<p><b>เริ่มที่นี่:</b> ทำตาม <code>BUILD-TH.html</code> ทีละขั้น</p>
+<h2>1. ใช้ศูนย์ส่งต่องานและสภากุนซือ</h2><ol>
+<li>ดับเบิลคลิก <code>5_HUB/START_HUB.cmd</code> แล้วใส่ชื่อที่มุมบน</li>
+<li>หน้า “ศึก” กดเปิดศึกใหม่ ใส่เงื่อนไขชนะ เงื่อนไขถอย และวันสิ้นสุด</li>
+<li>พิมพ์คำถามแล้วกดเรียกสภา</li>
+<li>แต่ละขั้น กดสร้างชุดงาน วางในแชตใหม่ แล้ววางคำตอบกลับ หรือกดให้ AI ทำต่ออัตโนมัติผ่านสมาชิก Claude และ ChatGPT</li>
+<li>เมื่อครบทุกคน แม่ทัพเลือก บุก / ทดลองเล็ก / ตั้งรับ / ถอย พร้อมคำสั่งและวันตรวจผล</li>
+<li>ถึงวันตรวจผล บันทึกสิ่งที่เกิดขึ้นจริง แล้วเรียกสภารอบใหม่จนกว่าจะชนะหรือถอย</li></ol>
+<p>งานที่ไม่ใช่ศึก เช่น ทำโพสต์หรือสรุปหน่วยงาน ใช้ “สั่งงานใหม่” คำอธิบายจุดส่งต่ออยู่ใน <code>HANDOFF-TH.html</code> วิธีเชื่อม AI และข้อมูลอยู่ใน <code>CONNECT-TH.html</code></p>
+<p>ถ้าเคยใช้รุ่น v1.0-rc1 ให้แตก ZIP ลงโฟลเดอร์ใหม่ แล้วคัดลอก <code>2_BUSINESS/units.json</code>, <code>facts.json</code>, <code>4_SOCIAL/secrets.local.json</code> และโฟลเดอร์ <code>records</code> กับ <code>drafts</code> เดิมมาวางทับ</p>
+<h2>2. เปิดโปรแกรมโซเชียล</h2><ol>
+<li>ดับเบิลคลิก <code>4_SOCIAL/START_SOCIAL.cmd</code> หน้าเว็บจะเปิดเฉพาะเครื่องนี้</li>
+<li>ถ้าแจ้งว่าไม่พบ Python ให้หาไฟล์ <code>python.exe</code> ในโฟลเดอร์ <code>tools</code> ของ Video Studio สร้างไฟล์ <code>python_path.txt</code> ใน <code>4_SOCIAL</code> แล้ววางที่อยู่เต็มของไฟล์นั้นหนึ่งบรรทัด</li>
+<li>ใส่ชื่อผู้กดที่มุมบน ชื่อนี้เป็นบันทึก ไม่ใช่การยืนยันตัวตน จึงควรจำกัดคนที่ใช้เครื่อง</li>
+<li>ไปที่ “หน่วยธุรกิจ” ยืนยันสถานะและใส่ชื่อผู้รับผิดชอบข้อมูล</li>
+<li>ไปที่ “ยืนยันข้อเท็จจริง” แก้ให้ตรงจริง ใส่วันหมดอายุ แล้วกดยืนยัน</li>
+<li>วางภาพหรือคลิปในโฟลเดอร์ <code>media</code> แล้ววางใบโพสต์จาก MGT-06</li>
+<li>กดอนุมัติ แล้วกดทดสอบส่ง โหมดเริ่มต้นไม่ส่งอะไรออกไป</li></ol>
+<h2>3. เชื่อมบัญชีจริง</h2>
+<p class="w">โทเค็นเทียบเท่ากุญแจของเพจ ใส่เฉพาะในไฟล์ <code>secrets.local.json</code> บนเครื่องนี้ ห้ามส่งในแชต อีเมล หรือรวมใน ZIP ที่ส่งต่อ</p>
+<table><tr><th>ช่องทาง<th>ต้องเตรียม<th>รุ่นนี้ทำได้
+<tr><td>Facebook เพจ<td>แอปใน Meta for Developers, เลขเพจ, Page access token ที่มีสิทธิ์ <code>pages_show_list</code> <code>pages_read_engagement</code> <code>pages_manage_posts</code><td>ข้อความ ภาพ Reels ทั้งแบบร่างและเผยแพร่
+<tr><td>LINE OA<td>Channel access token ที่ใช้อยู่ ปรึกษาผู้ดูแลแชตบอตก่อน<td>บรอดแคสต์ข้อความ ภายในโควตาและเพดานที่ตั้ง
+<tr><td>TikTok / YouTube<td>ไม่ต้องใช้โทเค็น<td>เตรียมคลิปกับคำโปรยใน <code>handoff</code> ให้คนโพสต์</table>
+<p class="w"><b>LINE ที่มีแชตบอตอยู่แล้ว:</b> ห้ามกดออกโทเค็นใหม่แทนตัวเดิม (Reissue) และห้ามเปลี่ยน Webhook URL เพราะอาจทำให้บอตเดิมหยุดตอบ</p>
+<ol><li>เริ่มจาก Facebook ใช้ “โหมดร่าง” ส่ง 1 ชิ้น แล้วตรวจใน Meta Business Suite</li><li>ถ้าถูกต้อง ให้เผยแพร่ร่างนั้นจาก Meta Business Suite</li><li>เมื่อครบอย่างน้อย 5 ชิ้นไม่มีปัญหา จึงพิจารณา “โหมดจริง”</li><li>LINE ให้เริ่มหลัง Facebook และตรวจจำนวนผู้รับก่อนทุกครั้ง</li></ol>
+<h2>4. เมื่อเกิดปัญหา</h2>
+<table><tr><th>เห็นอะไร<th>ทำอย่างไร
+<tr><td>ไม่แน่ใจ ต้องตรวจปลายทาง<td>เปิดเพจหรือ LINE ดูก่อนว่ามีโพสต์หรือไม่ แล้วกดตามที่เห็น ห้ามส่งใหม่ทันที
+<tr><td>โพสต์ผิด<td>กดหยุดฉุกเฉิน ซ่อนหรือลบโพสต์ที่แพลตฟอร์มเอง แล้วให้ MGT-05 บันทึกเหตุ
+<tr><td>โทเค็นหลุด<td>ยกเลิกโทเค็นที่แพลตฟอร์มทันที
+<tr><td>เครื่องหรือ AI ล่ม<td>คนใช้แบบฟอร์มใน <code>3_FORMS</code> และโพสต์ผ่านแอปตามปกติ</table>
+<h2>5. ทดสอบแล้วและยังไม่ได้ทดสอบ</h2>
+<p><b>ทดสอบแล้วบน Linux กับปลายทางจำลอง:</b> ศูนย์ส่งต่องาน 47 ข้อ และโซเชียล 27 ข้อ ตัวนำเข้าทดลองกับหัวตารางจริงของโรงสีและศูนย์เพาะกล้า โดยใช้แถวตัวอย่างบางส่วน</p>
+<p><b>ยังไม่ได้ทดสอบ:</b> Windows บน DC-BKK, คีย์ API จริง, Ollama จริง, NASA POWER จริง, ไฟล์ CSV เต็มไฟล์, Facebook และ LINE จริง, คุณภาพคำตอบของ Prompt ชุดนี้</p>
+<p><b>ข้อจำกัด:</b> ระบบตรวจว่าอ้างรหัสหลักฐานจริง แต่ไม่รู้ว่า AI ตีความหลักฐานถูกหรือไม่ จึงยังต้องมีฝ่ายค้าน ผู้ตรวจ และคน โปรแกรมยังไม่เชื่อมกับเว็บระบบกลางเดิม ไม่รับคำสั่งเสียง และไม่ทำงานเมื่อปิดหน้าต่าง</p></html>

@@ -1,0 +1,5 @@
+{
+  "mode": "test",
+  "max_posts_per_day": 3,
+  "max_line_recipients": 300
+}

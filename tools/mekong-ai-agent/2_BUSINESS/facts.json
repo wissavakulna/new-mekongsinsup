@@ -1,0 +1,56 @@
+[
+  {
+    "id": "F-001",
+    "unit": "BU-01",
+    "text": "โรงสีเปิดรับสีข้าววันเสาร์และวันอาทิตย์ (ช่วงชั่วคราว)",
+    "public": true,
+    "confirmed_by": "",
+    "confirmed_at": "",
+    "expires": ""
+  },
+  {
+    "id": "F-002",
+    "unit": "BU-01",
+    "text": "ลูกค้านำข้าวเปลือกมาสีโดยไม่คิดค่าสี",
+    "public": true,
+    "confirmed_by": "",
+    "confirmed_at": "",
+    "expires": ""
+  },
+  {
+    "id": "F-003",
+    "unit": "BU-04",
+    "text": "บริการทำสะอาดและคัดเมล็ดพันธุ์ 20 บาทต่อกระสอบ รวมรับส่ง",
+    "public": true,
+    "confirmed_by": "",
+    "confirmed_at": "",
+    "expires": ""
+  },
+  {
+    "id": "F-004",
+    "unit": "BU-04",
+    "text": "ใช้แต้มสะสมจากการสีข้าวเป็นส่วนลดค่าคัดเมล็ดได้",
+    "public": true,
+    "confirmed_by": "",
+    "confirmed_at": "",
+    "expires": ""
+  },
+  {
+    "id": "F-005",
+    "unit": "BU-03",
+    "text": "มีบริการรถดำนาในจังหวัดนครพนม",
+    "public": true,
+    "confirmed_by": "",
+    "confirmed_at": "",
+    "expires": ""
+  },
+  {
+    "id": "F-006",
+    "unit": "BU-02",
+    "text": "มีกล้าข้าวแบบถาดสำหรับรถดำนา",
+    "public": true,
+    "confirmed_by": "",
+    "confirmed_at": "",
+    "expires": ""
+  }
+]

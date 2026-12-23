@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ด่านเผยแพร่ แม่โขงสินทรัพย์</title>
+<style>
+:root{--g:#17412f;--gold:#b8892b;--bg:#f4f2ea;--card:#fff;--ink:#1c2621;--mut:#5d6a63;--line:#d9d6c8;--bad:#a3271d;--ok:#1d6b43}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif}
+header{background:var(--g);color:#fff;border-bottom:4px solid var(--gold);padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+h1{font-size:20px;margin:0;flex:1 1 220px}h2{font-size:18px;margin:0 0 8px}main{max-width:900px;margin:auto;padding:18px 16px 60px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}button,select,input,textarea{font:inherit}
+button{min-height:44px;padding:6px 16px;border-radius:6px;border:1px solid var(--g);background:#fff;color:var(--g);cursor:pointer}
+button.p{background:var(--g);color:#fff}button.r{border-color:var(--bad);color:var(--bad)}button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+nav button[aria-pressed=true]{background:var(--g);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid #a9ada4;border-radius:6px;background:#fff;color:var(--ink)}
+textarea{min-height:120px}label{display:block;font-size:14px;color:var(--mut);margin:8px 0 2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.mut{color:var(--mut);font-size:14px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}ul{margin:6px 0;padding-left:22px}pre{white-space:pre-wrap;font:inherit;background:#f8f7f2;padding:10px;border-radius:6px;margin:8px 0}
+#msg{position:sticky;top:0;z-index:2;padding:10px 20px;background:#fff3d1;border-bottom:1px solid var(--gold)}#msg:empty{display:none}
+header input,header select{width:auto;min-width:130px}header label{color:#fff;margin:0;display:flex;gap:8px;align-items:center}
+video,img{max-width:180px;max-height:280px;border-radius:6px;display:block;margin:8px 0}.mode{background:var(--gold);color:#1c1400;padding:8px 20px;font-weight:600}.mode.live{background:var(--bad);color:#fff}
+</style></head><body>
+<header><h1>ด่านเผยแพร่ แม่โขงสินทรัพย์</h1><label>ชื่อผู้กด<input id="by" autocomplete="off"></label><button class="r" id="stop"></button></header>
+<div id="mode" class="mode"></div><div id="msg" role="status" aria-live="polite"></div>
+<main><nav id="nav"></nav><div id="view"></div></main>
+<script>
+const T=new URLSearchParams(location.search).get('t');history.replaceState(null,'','/');
+let D,tab='posts';const $=s=>document.querySelector(s);
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p))a in e?e[a]=v:e.setAttribute(a,v);e.append(...k.filter(x=>x!=null));return e};
+const MODES={test:'โหมดทดสอบ: ไม่มีอะไรถูกส่งออก',draft:'โหมดร่าง: Facebook เก็บเป็นร่าง ยังไม่เผยแพร่',live:'โหมดจริง: กดแล้วลูกค้าเห็นทันที'};
+const ST={sent:'เผยแพร่แล้ว',draft:'เป็นร่างใน Facebook',handoff:'เตรียมไฟล์ให้โพสต์มือแล้ว',failed:'ไม่สำเร็จ',unknown:'ไม่แน่ใจ ต้องตรวจปลายทาง',sending:'กำลังส่ง'};
+const CH={facebook:'Facebook',line:'LINE OA',tiktok:'TikTok',youtube:'YouTube'};
+async function load(){const r=await fetch('/api',{headers:{'X-Token':T}});D=await r.json();draw()}
+async function go(action,b={}){document.querySelectorAll('button').forEach(x=>x.disabled=true);$('#msg').textContent='กำลังทำงาน…';
+ try{const r=await fetch('/',{method:'POST',headers:{'X-Token':T,'Content-Type':'application/json'},body:JSON.stringify({action,by:$('#by').value,...b})});const j=await r.json();$('#msg').textContent=j.message||'ยังทำไม่ได้: '+j.error;if(r.ok)await load();else draw();return r.ok}
+ catch(e){$('#msg').textContent='ติดต่อโปรแกรมไม่ได้ ตรวจว่าหน้าต่างโปรแกรมยังเปิดอยู่';draw()}}
+function draw(){$('#mode').textContent=MODES[D.config.mode];$('#mode').className='mode '+D.config.mode;
+ const s=$('#stop');s.disabled=false;s.style.background='#fff';s.textContent=D.stopped?'เปิดใช้อีกครั้ง':'หยุดฉุกเฉิน';s.onclick=()=>go(D.stopped?'resume':'stop');
+ $('#nav').replaceChildren(...[['posts','ใบโพสต์'],['new','วางใบโพสต์จาก AI'],['facts','ยืนยันข้อเท็จจริง'],['units','หน่วยธุรกิจ'],['set','การเชื่อมต่อ']].map(([k,n])=>{const b=el('button',{textContent:n,onclick(){tab=k;draw()}});b.setAttribute('aria-pressed',tab==k);return b}));
+ $('#view').replaceChildren(...V[tab]())}
+const V={
+posts(){if(!D.drafts.length)return[el('div',{className:'card'},el('h2',{textContent:'ยังไม่มีใบโพสต์'}),el('p',{textContent:'ให้ MGT-06 สร้างใบโพสต์ แล้วนำมาวางที่ “วางใบโพสต์จาก AI”'}))];return D.drafts.map(d=>{
+ if(d.broken)return el('div',{className:'card bad'},el('b',{textContent:d.id}),el('p',{textContent:d.broken}));
+ const u=D.units.find(x=>x.id==d.unit),c=el('div',{className:'card'}),ta=el('textarea',{value:d.text,disabled:d.locked,ariaLabel:'ข้อความโพสต์'});
+ c.append(el('h2',{textContent:d.id}),el('div',{className:'mut',textContent:`${u?u.name:d.unit} · ${d.channels.map(x=>CH[x]||x).join(', ')} · งาน ${d.ref||'-'}`}));
+ if(d.media&&D.media.includes(d.media)){const src='/media?t='+encodeURIComponent(T)+'&n='+encodeURIComponent(d.media);c.append(/mp4$/i.test(d.media)?el('video',{src,controls:true}):el('img',{src,alt:'สื่อของโพสต์'}))}
+ c.append(el('label',{textContent:'ข้อความ'}),ta);let sel;
+ if(d.type!='text'&&!d.locked){sel=el('select',{ariaLabel:'ไฟล์สื่อ'},el('option',{value:'',textContent:'เลือกไฟล์จากโฟลเดอร์ media'}),...D.media.map(m=>el('option',{value:m,textContent:m,selected:m==d.media})));c.append(el('label',{textContent:'ไฟล์สื่อ'}),sel)}
+ c.append(el('p',{className:'mut',textContent:'ข้อเท็จจริงที่อ้าง: '+(d.claims.map(i=>{const f=D.facts.find(x=>x.id==i);return i+(f?' '+f.text:'')}).join(' / ')||'ไม่มี')}));
+ if(d.bad.length)c.append(el('b',{className:'bad',textContent:'ต้องแก้ก่อน'}),el('ul',{className:'bad'},...d.bad.map(x=>el('li',{textContent:x}))));else if(!d.locked)c.append(el('b',{className:'ok',textContent:'ผ่านการตรวจอัตโนมัติ'}));
+ if(d.warn.length)c.append(el('ul',{},...d.warn.map(x=>el('li',{textContent:'ระวัง: '+x}))));
+ if(d.approved)c.append(el('p',{className:'ok',textContent:`อนุมัติโดย ${d.approval.by} เมื่อ ${d.approval.at.replace('T',' ')}`}));else if(d.approval)c.append(el('p',{className:'bad',textContent:'เนื้อหาเปลี่ยนหลังอนุมัติ ต้องอนุมัติใหม่'}));
+ for(const[k,r]of Object.entries(d.results)){c.append(el('p',{className:['failed','unknown'].includes(r.state)?'bad':'ok',textContent:`${CH[k]}: ${ST[r.state]} ${r.note}`}));
+  if(r.state=='unknown')c.append(el('div',{className:'row'},el('button',{textContent:'ตรวจแล้ว มีโพสต์',onclick:()=>go('resolve',{id:d.id,channel:k,posted:true})}),el('button',{textContent:'ตรวจแล้ว ไม่มีโพสต์',onclick:()=>go('resolve',{id:d.id,channel:k,posted:false})})))}
+ if(d.tested&&!d.locked)c.append(el('p',{className:'mut',textContent:'ทดสอบล่าสุด '+d.tested.replace('T',' ')}));
+ const left=d.channels.some(k=>!d.results[k]||d.results[k].state=='failed');
+ const r=el('div',{className:'row'});if(!d.locked)r.append(el('button',{textContent:'บันทึกการแก้',onclick:()=>go('save',{draft:{...d,text:ta.value,media:sel?sel.value:d.media}})}),el('button',{textContent:'อนุมัติชิ้นนี้',disabled:!!d.bad.length||d.approved,onclick(){if(ta.value.trim()!=d.text||(sel&&sel.value!=d.media)){$('#msg').textContent='กดบันทึกการแก้ก่อนอนุมัติ';return}go('approve',{id:d.id})}}));
+ if(left)r.append(el('button',{className:'p',textContent:{test:'ทดสอบส่ง',draft:'ส่งเป็นร่าง',live:'เผยแพร่จริง'}[D.config.mode],disabled:!d.approved||D.stopped,onclick(e){const b=e.target;if(D.config.mode=='live'&&!b.dataset.y){b.dataset.y=1;b.textContent='กดอีกครั้งเพื่อเผยแพร่ทันที';return}go('publish',{id:d.id,mode:D.config.mode})}}));
+ c.append(r);return c})},
+new(){const t=el('textarea',{placeholder:'วาง JSON จาก MGT-06 ที่นี่',ariaLabel:'ใบโพสต์ JSON'});t.style.minHeight='260px';return[el('div',{className:'card'},el('h2',{textContent:'วางใบโพสต์จาก AI'}),el('p',{className:'mut',textContent:'คัดลอกเฉพาะส่วนตั้งแต่ { ถึง } จากคำตอบของ MGT-06 หากมีภาพหรือวิดีโอ ให้วางไฟล์ในโฟลเดอร์ media ก่อน'}),t,el('div',{className:'row'},el('button',{className:'p',textContent:'บันทึกเป็นใบโพสต์',async onclick(){let d;try{const s=t.value;d=JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1))}catch(e){$('#msg').textContent='อ่านใบโพสต์ไม่ได้ คัดลอกใหม่ให้ครบตั้งแต่ { ถึง }';return}tab='posts';if(!await go('save',{draft:d,new:true})){tab='new';draw();$('#view textarea').value=JSON.stringify(d,null,1)}}})))]},
+facts(){const n=el('input',{placeholder:'เช่น เบอร์ติดต่อ เวลาเปิด ราคา'}),nu=el('select',{ariaLabel:'หน่วยธุรกิจ'},el('option',{value:'ALL',textContent:'ใช้ได้ทุกหน่วย'}),...D.units.map(u=>el('option',{value:u.id,textContent:u.name})));
+ return[el('p',{textContent:'AI ใช้ตัวเลขในโพสต์ได้เฉพาะข้อที่คนยืนยันและยังไม่หมดอายุ แก้ข้อความให้ตรงจริงก่อนกด'}),...D.facts.map(f=>{const t=el('input',{value:f.text,ariaLabel:f.id}),e=el('input',{type:'date',value:f.expires,ariaLabel:'วันหมดอายุ'});return el('div',{className:'card'},el('b',{textContent:f.id+' '+((D.units.find(u=>u.id==f.unit)||{}).name||'ทุกหน่วย')}),el('label',{textContent:'ข้อเท็จจริง'}),t,el('label',{textContent:'ใช้ได้ถึงวันที่'}),e,el('div',{className:'row'},el('button',{textContent:'ยืนยันว่าถูกต้อง',onclick:()=>go('confirm',{kind:'facts',id:f.id,text:t.value,expires:e.value})}),el('span',{className:f.confirmed_by?'ok':'bad',textContent:f.confirmed_by?'ยืนยันโดย '+f.confirmed_by:'รอยืนยัน'})))}),
+ el('div',{className:'card'},el('h2',{textContent:'เพิ่มข้อเท็จจริง'}),n,el('label',{textContent:'หน่วย'}),nu,el('div',{className:'row'},el('button',{textContent:'เพิ่ม',onclick:()=>go('addfact',{text:n.value,unit:nu.value})})))]},
+units(){return D.units.map(u=>{const s=el('select',{ariaLabel:'สถานะ'},...['เปิด','ทดลอง','แผน','สนับสนุน','ปิด'].map(x=>el('option',{textContent:x,selected:x==u.status}))),o=el('input',{value:u.data_owner||'',placeholder:'ชื่อผู้รับผิดชอบข้อมูล',ariaLabel:'ผู้รับผิดชอบข้อมูล'});return el('div',{className:'card'},el('h2',{textContent:u.id+' '+u.name}),el('label',{textContent:'สถานะ'}),s,el('label',{textContent:'ผู้รับผิดชอบข้อมูล'}),o,el('div',{className:'row'},el('button',{textContent:'ยืนยัน',onclick:()=>go('confirm',{kind:'units',id:u.id,status:s.value,data_owner:o.value})}),el('span',{className:u.confirmed_by?'ok':'bad',textContent:u.confirmed_by?'ยืนยันโดย '+u.confirmed_by:'รอยืนยัน'})))})},
+set(){const s=el('select',{ariaLabel:'โหมด'},...Object.entries(MODES).map(([k,v])=>el('option',{value:k,textContent:v,selected:k==D.config.mode})));return[el('div',{className:'card'},el('h2',{textContent:'โหมดการส่ง'}),s,el('div',{className:'row'},el('button',{textContent:'เปลี่ยนโหมด',onclick:()=>go('mode',{mode:s.value})}))),
+ el('div',{className:'card'},el('h2',{textContent:'สถานะการเชื่อมต่อ'}),...['facebook','line'].map(k=>el('p',{className:D.has[k]?'ok':'bad',textContent:CH[k]+': '+(D.has[k]?'ใส่โทเค็นแล้ว':'ยังไม่ใส่โทเค็น')})),el('p',{textContent:'TikTok และ YouTube: โปรแกรมเตรียมไฟล์กับคำโปรยไว้ในโฟลเดอร์ handoff ให้คนโพสต์เอง'}),el('p',{className:'mut',textContent:'ใส่โทเค็นในไฟล์ secrets.local.json บนเครื่องนี้ ห้ามส่งโทเค็นในแชตหรืออีเมล'}))]}
+};
+load();
+</script></body></html>

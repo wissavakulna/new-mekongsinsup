@@ -1,0 +1,33 @@
+{
+  "work_id": "MGT-WO-010-06",
+  "parent_id": "MGT-WO-010",
+  "rev": 1,
+  "created": "2026-12-20T09:00",
+  "due": "",
+  "from": "MGT-01",
+  "to": "MGT-06",
+  "reviewer": [
+    "MGT-01",
+    "MGT-05"
+  ],
+  "unit": "BU-03",
+  "route": "C",
+  "decision_or_goal": "",
+  "inputs": [],
+  "deliverable": "",
+  "pass_criteria": [],
+  "limits": {
+    "extra_cost_baht": 0,
+    "max_revisions": 2
+  },
+  "data_level": "ภายใน",
+  "status": "รอรับงาน",
+  "return_reasons": [],
+  "actual": {
+    "minutes_human": null,
+    "cost_baht": null
+  },
+  "print_status": "รอพิมพ์",
+  "paper_location": "",
+  "human_takeover": ""
+}

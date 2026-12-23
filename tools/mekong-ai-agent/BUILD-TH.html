@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>วิธีสร้างทีละขั้น</title><style>body{font:16px/1.65 "Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif;max-width:780px;margin:auto;padding:20px;color:#1c2621}h1,h2{color:#17412f;line-height:1.3}h1{border-bottom:4px solid #b8892b;padding-bottom:8px}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #bbb;padding:7px 9px;text-align:left;vertical-align:top}code{background:#f1efe6;padding:1px 5px;overflow-wrap:anywhere}.w{border-left:4px solid #a3271d;padding:6px 12px;background:#fbf1ef}@media print{body{padding:0;font-size:12pt}}</style></head><body>
+<h1>วิธีสร้างทีละขั้น v1.2-rc2</h1>
+<p>ทำบนเครื่อง Windows ที่จะใช้งานจริง พิมพ์คำสั่งใน PowerShell (กด Start แล้วพิมพ์ PowerShell) ไม่ต้องเปิดแบบผู้ดูแลระบบ</p>
+<div class="warn"><b>ใช้ก่อนบนเครื่องไหนก็ได้:</b> ดับเบิลคลิก <code>สภากุนซือพกพา.html</code> เปิดในเบราว์เซอร์ ไม่ต้องติดตั้ง ใช้คู่กับแชต ChatGPT หรือ Claude แบบคัดลอกวาง ย้ายงานไปเครื่องอื่นด้วยแท็บสำรองข้อมูล</div>
+<h2>ช่วงที่ 1 เตรียมเครื่อง</h2><ol>
+<li>แตกไฟล์ ZIP ลงโฟลเดอร์ใหม่บน SSD ที่มีที่ว่าง เช่น <code>D:\Mekong_AI_Agent_Team</code> อย่าเปิดจากในไฟล์ ZIP</li>
+<li>เปิด <code>5_HUB/START_HUB.cmd</code> ถ้าหน้าเว็บเปิดขึ้นแปลว่ามี Python แล้ว ถ้าแจ้งว่าไม่พบ ให้พิมพ์ <code>winget install Python.Python.3.13</code> แล้วเปิดใหม่</li></ol>
+<h2>ช่วงที่ 2 เชื่อม AI สามทาง</h2>
+<div class="warn"><b>อย่ากดปุ่ม Claude Code หรือ Codex CLI ในหน้า Apps ของ Ollama</b> ปุ่มนั้นให้โปรแกรมใช้รุ่นของ Ollama แทนสมาชิกที่คุณจ่ายอยู่ ส่วนแอป ChatGPT และ Claude บนเดสก์ท็อปเป็นคนละตัวกับโปรแกรมบรรทัดคำสั่งที่ใช้ตรงนี้</div>
+<h3>Claude Pro</h3><ol><li><code>winget install Anthropic.ClaudeCode</code></li><li>ปิด PowerShell แล้วเปิดใหม่</li><li><code>claude auth login</code> แล้วลงชื่อด้วยบัญชี Claude Pro ในเบราว์เซอร์</li><li><code>claude auth status --text</code> ต้องบอกว่าลงชื่อแล้ว</li></ol>
+<h3>ChatGPT Plus</h3><ol><li>ติดตั้ง Codex CLI สำหรับ Windows ตาม<a href="https://learn.chatgpt.com/docs/codex/cli">หน้าทางการของ OpenAI</a> ไม่ใช้แบบ npm</li><li>ปิด PowerShell แล้วเปิดใหม่</li><li><code>codex login</code> แล้วลงชื่อด้วยบัญชี ChatGPT Plus</li><li><code>codex login status</code> ต้องมีคำว่า ChatGPT</li></ol>
+<h3>Ollama</h3><ol><li>ใน Ollama เปิด Settings แล้วปิด Cloud เพื่อให้ข้อมูลอยู่ในเครื่อง ถ้าไดรฟ์ C เหลือน้อย ให้ย้ายที่เก็บรุ่นไป SSD ลูกอื่นก่อน</li><li><code>ollama pull qwen3.5:4b</code> ขนาดราว 3.3 GB</li></ol>
+<p>การ์ดจอ 4 GB ใช้รุ่นนี้เป็นทางสำรองและงานที่มียอดภายใน งานวิเคราะห์หลักยังใช้ Claude และ ChatGPT</p>
+<h3>ออฟไลน์ทั้งหมด (ไม่ใช้เน็ต)</h3><ol><li><code>ollama pull gemma4:e2b-it-qat</code> ขนาดราว 4.3 GB ใช้เป็นผู้ตรวจ MGT-05 เพราะผู้ตรวจต้องเป็นรุ่นคนละตระกูลกับผู้ทำ</li><li>ในหน้า “ตั้งค่า AI” ใส่รุ่นผู้ทำ <code>qwen3.5:4b</code> รุ่นผู้ตรวจ <code>gemma4:e2b-it-qat</code> แล้วกด “ใช้แบบออฟไลน์ทั้งหมด”</li><li>รุ่นเล็กในเครื่องคิดได้ด้อยกว่า Claude และ ChatGPT ใช้กับสรุปงานประจำก่อน งานตัดสินใจใหญ่ให้คนตรวจตัวเลขทุกตัว</li></ol>
+<h2>ช่วงที่ 3 ตั้งค่าใน Hub</h2><ol>
+<li>ปิด Hub แล้วเปิด <code>START_HUB.cmd</code> ใหม่ ใส่ชื่อคุณที่มุมบน</li>
+<li>หน้า “ตั้งค่า AI” ช่องรุ่น Local AI ใส่ <code>qwen3.5:4b</code> แล้วกดบันทึก</li>
+<li>กด “ตรวจการเชื่อมต่อ AI” ต้องเห็นคำว่า พร้อม ครบสามทาง ขั้นนี้ไม่ใช้โควตา</li>
+<li>ปล่อย “เปิดใช้ API ที่มีค่าใช้จ่าย” ไว้ไม่ติ๊ก</li></ol>
+<h2>ช่วงที่ 4 ใส่ข้อมูล</h2><ol>
+<li>ตรวจว่าไฟล์ที่มีชื่อ เบอร์ หรือที่อยู่ลูกค้าไม่ได้เปิดสาธารณะ</li>
+<li>วางไฟล์ CSV ใน <code>5_HUB/inbox</code> แล้วกดนำเข้าในหน้า “หลักฐาน” รายละเอียดอยู่ใน <code>CONNECT-TH.html</code></li>
+<li>ลบ CSV ออกจาก inbox หลังนำเข้า</li></ol>
+<h2>ช่วงที่ 5 งานแรก</h2><ol>
+<li>หน้า “สั่งงานใหม่” ใส่โจทย์จริงหนึ่งข้อ เลือกชนิด “ตัดสินใจหรือลงทุน” แล้วกดสั่งงาน</li>
+<li>กด “ให้ AI ทำต่ออัตโนมัติ” AI เดิน 7 ขั้นแล้วหยุดรอคุณ</li>
+<li>ถ้าเตือนเรื่องข้อมูลภายใน คุณเลือกเองว่าจะอนุญาตให้ส่งยอดสรุปขึ้น AI บนคลาวด์ หรือใช้ Local AI กับคน</li>
+<li>เปิดรายงาน ตรวจตัวเลขกับแหล่งจริงอย่างน้อย 3 ตัว แล้วจึงตัดสินใจ</li></ol>
+<p><b>5 งานแรกต้องมีคนตรวจทุกงาน</b> จดเวลาที่ใช้และจุดผิด ถ้าพบตัวเลขแต่งขึ้นหรือข้อมูลลูกค้าหลุด ให้หยุดใช้อัตโนมัติก่อน</p>
+<h2>ช่วงที่ 6 ขยาย</h2><ol><li>สภากุนซือในหน้า “ศึก”</li><li>โซเชียลแบบร่างตาม <code>README-TH.html</code></li><li>คิว Video Studio และยอดรวมจาก Firebase ตาม <code>CONNECT-TH.html</code></li></ol>
+<h2>ถ้าติด</h2><table><tr><th>ข้อความ<th>ทำอย่างไร</tr>
+<tr><td>ไม่พบโปรแกรม claude หรือ codex<td>ปิด Hub และ PowerShell แล้วเปิดใหม่ ถ้ายังไม่พบ ให้ติดตั้งซ้ำ</tr>
+<tr><td>เป็นแบบ npm<td>ถอนด้วย <code>npm uninstall -g @openai/codex</code> แล้วติดตั้งตามหน้าทางการ</tr>
+<tr><td>ลงชื่อด้วย API key<td>ออกจากระบบด้วย <code>claude auth logout</code> หรือ <code>codex logout</code> แล้วลงชื่อด้วยบัญชีสมาชิก</tr>
+<tr><td>ตั้งให้ใช้ช่องทางอื่น<td>เคยกดปุ่มใน Ollama ให้ลบค่า ANTHROPIC ในไฟล์ <code>.claude/settings.json</code></tr>
+<tr><td>โควตาสมาชิกเต็ม<td>รอแล้วกดให้ทำต่อ งานเริ่มจากขั้นเดิม</tr>
+<tr><td>ซองส่งต่อไม่ผ่านสองครั้ง<td>เปิดขั้นนั้นแล้วเลือกคัดลอกวางแทน</tr></table>
+</body></html>
