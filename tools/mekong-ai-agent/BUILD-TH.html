@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>วิธีสร้างทีละขั้น</title><style>body{font:16px/1.65 "Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif;max-width:780px;margin:auto;padding:20px;color:#1c2621}h1,h2{color:#17412f;line-height:1.3}h1{border-bottom:4px solid #b8892b;padding-bottom:8px}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #bbb;padding:7px 9px;text-align:left;vertical-align:top}code{background:#f1efe6;padding:1px 5px;overflow-wrap:anywhere}.w{border-left:4px solid #a3271d;padding:6px 12px;background:#fbf1ef}@media print{body{padding:0;font-size:12pt}}</style></head><body>
-<h1>วิธีสร้างทีละขั้น v1.2-rc2</h1>
+<h1>วิธีสร้างทีละขั้น v1.2-rc3</h1>
 <p>ทำบนเครื่อง Windows ที่จะใช้งานจริง พิมพ์คำสั่งใน PowerShell (กด Start แล้วพิมพ์ PowerShell) ไม่ต้องเปิดแบบผู้ดูแลระบบ</p>
 <div class="warn"><b>ใช้ก่อนบนเครื่องไหนก็ได้:</b> ดับเบิลคลิก <code>สภากุนซือพกพา.html</code> เปิดในเบราว์เซอร์ ไม่ต้องติดตั้ง ใช้คู่กับแชต ChatGPT หรือ Claude แบบคัดลอกวาง ย้ายงานไปเครื่องอื่นด้วยแท็บสำรองข้อมูล</div>
 <h2>ช่วงที่ 1 เตรียมเครื่อง</h2><ol>
@@ -8,6 +8,10 @@
 <h2>ช่วงที่ 2 เชื่อม AI สามทาง</h2>
 <div class="warn"><b>อย่ากดปุ่ม Claude Code หรือ Codex CLI ในหน้า Apps ของ Ollama</b> ปุ่มนั้นให้โปรแกรมใช้รุ่นของ Ollama แทนสมาชิกที่คุณจ่ายอยู่ ส่วนแอป ChatGPT และ Claude บนเดสก์ท็อปเป็นคนละตัวกับโปรแกรมบรรทัดคำสั่งที่ใช้ตรงนี้</div>
 <h3>Claude Pro</h3><ol><li><code>winget install Anthropic.ClaudeCode</code></li><li>ปิด PowerShell แล้วเปิดใหม่</li><li><code>claude auth login</code> แล้วลงชื่อด้วยบัญชี Claude Pro ในเบราว์เซอร์</li><li><code>claude auth status --text</code> ต้องบอกว่าลงชื่อแล้ว</li></ol>
+<div class="card"><b>แบ่งงานรุ่น 1.2-rc3:</b> Claude คิด วางแผน ร่าง และตรวจ (MGT-01 02 03 04 07) ทำต่อเองอัตโนมัติด้วยสมาชิก Claude Pro
+ขั้นผลิตสื่อ MGT-06 ให้ ChatGPT ทำ โดยคัดลอกชุดงานไปวางในแชต ChatGPT ปกติ สร้างภาพในแชตนั้น แล้วคัดลอกคำตอบกลับมาส่ง ระบบไม่สั่งสร้างภาพผ่าน Codex และไม่ใช้ API ที่เสียเงิน
+ผู้ตรวจ MGT-05 สลับค่ายให้เอง: งานของ Claude ให้ ChatGPT ตรวจผ่าน Codex (ข้อความล้วน ใช้สิทธิ์ ChatGPT Plus) สื่อของ ChatGPT ให้ Claude ตรวจ
+ถ้ายังไม่ได้ติดตั้ง Codex ให้ตั้ง MGT-05 เป็น ChatGPT (คัดลอกวาง) ได้ ระบบจะหยุดรอให้คุณวางเอง</div>
 <h3>ChatGPT Plus</h3><ol><li>ติดตั้ง Codex CLI สำหรับ Windows ตาม<a href="https://learn.chatgpt.com/docs/codex/cli">หน้าทางการของ OpenAI</a> ไม่ใช้แบบ npm</li><li>ปิด PowerShell แล้วเปิดใหม่</li><li><code>codex login</code> แล้วลงชื่อด้วยบัญชี ChatGPT Plus</li><li><code>codex login status</code> ต้องมีคำว่า ChatGPT</li></ol>
 <h3>Ollama</h3><ol><li>ใน Ollama เปิด Settings แล้วปิด Cloud เพื่อให้ข้อมูลอยู่ในเครื่อง ถ้าไดรฟ์ C เหลือน้อย ให้ย้ายที่เก็บรุ่นไป SSD ลูกอื่นก่อน</li><li><code>ollama pull qwen3.5:4b</code> ขนาดราว 3.3 GB</li></ol>
 <p>การ์ดจอ 4 GB ใช้รุ่นนี้เป็นทางสำรองและงานที่มียอดภายใน งานวิเคราะห์หลักยังใช้ Claude และ ChatGPT</p>

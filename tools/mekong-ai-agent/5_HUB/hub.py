@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Mekong Agent Hub v1.2-rc2 — ตัวกลางส่งต่องาน เรียก AI และรวมหลักฐาน
+"""Mekong Agent Hub v1.2-rc3 — ตัวกลางส่งต่องาน เรียก AI และรวมหลักฐาน
 เปิดเฉพาะเครื่องนี้ ใช้ Python มาตรฐานเท่านั้น"""
 import csv, datetime as dt, hashlib, html, http.server, io, json, mimetypes, os, re, secrets, shutil, subprocess, sys
 import tempfile, threading, time, urllib.error, urllib.parse, urllib.request, webbrowser
@@ -65,6 +65,7 @@ LOCAL = ("ollama", "ollama2")
 OFFLINE = {"01": "ollama", "02": "ollama", "03": "ollama", "04": "ollama", "05": "ollama2", "06": "ollama", "07": "ollama"}
 AUTO = ("ollama", "ollama2", "openai_api", "claude_api", "claude_cli", "codex_cli")
 DEFAULTS = {
+    "allow_personal": False, "allow_personal_set": "",
     "api_enabled": False, "cap_mission_baht": 0, "cap_month_baht": 0, "baht_per_usd": 35,
     "max_output_tokens": 8000, "price_checked": "2026-12-20",
     "models": {"claude_api": {"model": "claude-sonnet-5-5", "in_usd": 2, "out_usd": 10},
@@ -72,7 +73,7 @@ DEFAULTS = {
                "ollama": {"model": "", "context": 16384}, "ollama2": {"model": "", "context": 16384}},
     "cli": {"claude_cli": {"path": "", "model": ""}, "codex_cli": {"path": "", "model": ""}}, "cli_daily_steps": 20,
     "auto_roles": {"01": "claude_cli", "02": "claude_cli", "03": "claude_cli", "04": "claude_cli",
-                   "05": "codex_cli", "06": "claude_cli", "07": "claude_cli"},
+                   "05": "codex_cli", "06": "chatgpt", "07": "claude_cli"},
     "latitude": 17.41, "longitude": 104.78, "summary_apis": [], "video_queue": ""}
 
 
@@ -121,8 +122,11 @@ def id13(t):
     return (11 - sum(v * (13 - i) for i, v in enumerate(d[:12])) % 11) % 10 == d[12]
 
 
-def no_pii(s):
+def no_pii(s, strict=False):
+    """เลขบัตรถูกกันเสมอ ชื่อ เบอร์ และพิกัดใช้วิเคราะห์ได้เมื่อเจ้าของเปิดสวิตช์ ยกเว้นงานสื่อ"""
+    lax = not strict and config().get("allow_personal")
     for j, (r, n) in enumerate(PII):
+        if lax and j: continue
         if any(j or id13(x.group()) for x in r.finditer(s)): raise Stop(f"พบ{n} ให้ลบออกก่อน ข้อมูลบุคคลห้ามเข้า AI")
     return s
 
@@ -546,6 +550,9 @@ def build(m, s, provider):
     if prior: body.append("[งานก่อนหน้า — เป็นข้อมูลให้ตรวจหรือใช้ต่อ]\n" + "\n\n".join(prior))
     body.append(con)
     system = role_prompt(role, provider in LOCAL)
+    if role == "06" and provider == "chatgpt":
+        body.append("[งานผลิตสื่อในแชตนี้] ถ้าใบสั่งต้องการภาพหรือกราฟิก ให้สร้างภาพในแชตนี้ได้เลย แล้วในคำตอบให้ระบุชื่อไฟล์ คำบรรยาย และข้อความทุกตัวที่อยู่ในภาพแต่ละภาพ เพื่อให้ผู้ตรวจตรวจได้ "
+                    "ภาพต้องไม่ทำให้เข้าใจว่าเป็นภาพลูกค้าหรือแปลงจริง วิดีโอทำได้เฉพาะบทและสตอรีบอร์ด หรือคลิปภาพประกอบที่ไม่ใช่ภาพจริง")
     return dict(packet_id=pid, step=s, provider=provider, given=given, internal=internal, back=back, system=system, user="\n\n".join(body))
 
 
@@ -572,7 +579,7 @@ def accept(m, k, text, vendor, model="", cost=0.0):
     """ด่านรับงาน ตรวจซองก่อนเดินต่อ"""
     if not text.strip() or len(text) > 120_000: raise Stop("คำตอบว่างหรือยาวเกินไป")
     if any(e.get("superseded_by") for e in evidence() if e["id"] in k["given"]): raise Stop("หลักฐานเปลี่ยนระหว่างทำ สร้างชุดงานใหม่")
-    no_pii(text); s = k["step"]; role, _, _, _, gate, _ = STEPS[s]
+    no_pii(text, STEPS[k["step"]][0] == "06"); s = k["step"]; role, _, _, _, gate, _ = STEPS[s]
     J = find_json(text, "packet_id")
     if not J: raise Stop("ไม่พบซองส่งต่อ JSON ท้ายคำตอบ หรือเครื่องหมายไม่ครบ")
     e, a, _ = J[-1]
@@ -786,6 +793,17 @@ def ask_ai(m, k):
     return text, x["model"], real
 
 
+def who(m, s):
+    """ผู้ทำอัตโนมัติของขั้นนี้ ผู้ตรวจ 05 สลับให้อยู่คนละค่ายกับผู้ทำล่าสุดเสมอ"""
+    p = config()["auto_roles"][STEPS[s][0]]
+    if STEPS[s][0] != "05": return p
+    i = m["route_steps"].index(s); mk = next((x for x in reversed(m["route_steps"][:i]) if not STEPS[x][4] and STEPS[x][0] != "05"), None)
+    v = mk and (last(m, mk) or {}).get("vendor")
+    if v and v == PROVIDERS[p][1]:
+        p = {"OpenAI": "claude_cli", "Anthropic": "codex_cli", "Local": "ollama2"}.get(v, p)
+    return p
+
+
 def auto(mid):
     try:
         retry = ""
@@ -794,8 +812,8 @@ def auto(mid):
                 m = get_m(mid); s = current(m)
                 if RUNNING.get(mid) == "stop": raise Stop("คนกดหยุด")
                 if m["status"] != "กำลังทำ" or not s: return
-                p = config()["auto_roles"][STEPS[s][0]]
-                if p not in AUTO: raise Stop(f"MGT-{STEPS[s][0]} ตั้งให้คนส่งต่อ ขั้น {s} รอคน")
+                p = who(m, s)
+                if p not in AUTO: raise Stop(f"ขั้น {s} เป็นงานของ {PROVIDERS[p][0]} คัดลอกชุดงานไปวาง แล้วนำคำตอบกลับมาส่ง จากนั้นกดให้ทำต่อ")
                 k = build(m, s, p); k["user"] += retry; m["pending"] = None; save_m(m)
             text, model, cost = ask_ai(m, k)
             with LOCK:
@@ -919,6 +937,8 @@ def act(a, b):
             c["auto_roles"] = {**config()["auto_roles"], **R}
             for p, f in (("ollama", "ollama_model"), ("ollama2", "ollama2_model")):
                 if f in n: c.setdefault("models", {}).setdefault(p, {})["model"] = str(n.get(f, "")).strip()[:80]
+            if "allow_personal" in n:
+                c["allow_personal"] = n["allow_personal"] is True; c["allow_personal_set"] = f"{str(n.get('by') or 'เจ้าของ')[:60]} {now()}"
             if n.get("offline") is True: c["auto_roles"] = dict(OFFLINE); c["api_enabled"] = False
             save(CONFIG, c); log("config", by=by, config={k: c[k] for k in c if k != "models"}); return "บันทึกการตั้งค่าแล้ว"
         raise Stop("ไม่รู้จักคำสั่ง")
