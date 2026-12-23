@@ -144,56 +144,80 @@ function md(t){const L=String(t||'').replace(/\r/g,'').split('\n'),out=[];let i=
   if(!l.trim()){i++;continue}
   const p=[];while(i<L.length&&L[i].trim()&&!/^\s*(\||#{1,6}\s|[-*•]\s|\d+[.)]\s)/.test(L[i])){p.push(L[i].trim());i++}out.push(`<p>${inl(p.join(' '))}</p>`)}
  return out}
-const ROLEN={'01':'ผู้อำนวยการยุทธศาสตร์ (MGT-01)','02':'ข่าวกรองเกษตรและตลาด (MGT-02)','03':'วิเคราะห์ความเสี่ยงและการลงทุน (MGT-03)','04':'ขยายฐานลูกค้าและกลยุทธ์ (MGT-04)','05':'วิเคราะห์ผลและตรวจอิสระ (MGT-05)','06':'สร้างสรรค์สื่อ (MGT-06)','07':'ลูกค้าสัมพันธ์ (MGT-07)'};
+const ROLEN={'01':'ผู้อำนวยการยุทธศาสตร์ (MGT-01)','02':'ข่าวกรองเกษตรและการค้า (MGT-02)','03':'วิเคราะห์ความเสี่ยงและการลงทุน (MGT-03)','04':'ขยายฐานลูกค้าและกลยุทธ์ (MGT-04)','05':'วิเคราะห์ผลและตรวจอิสระ (MGT-05)','06':'สร้างสรรค์สื่อ (MGT-06)','07':'ลูกค้าสัมพันธ์ (MGT-07)'};
+const EMBLEM='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="47" fill="#0c3b2a" stroke="#c8a24f" stroke-width="3"/><circle cx="50" cy="50" r="40" fill="none" stroke="#c8a24f" stroke-width="1"/><path d="M50 82 C49 60 50 40 56 22" stroke="#e9c873" stroke-width="3" fill="none"/>'+[[55,26,-20],[52,34,-30],[50,42,-35],[49,50,-38],[58,32,25],[57,40,30],[55,48,35],[53,56,38]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="3.2" ry="7" fill="#f3d98d" transform="rotate(${r} ${x} ${y})"/>`).join('')+'</svg>';
+const thDate=d=>d.toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
+const TAG=h=>h.replace(/\[(จริง|ขาด|สมมติ|ประมาณ|ยืนยัน|ยังไม่ยืนยัน)\]/g,(x,k)=>`<span class="tg ${({'จริง':'g','ยืนยัน':'g','ขาด':'r','ยังไม่ยืนยัน':'r','สมมติ':'a','ประมาณ':'b'})[k]}">${k}</span>`);
 function docBlocks(m,only){const done=m.route.filter(s=>last(m,s)),fin=done[done.length-1],seat=s=>(SAGE[D.steps[s][0]]||['กุนซือ'])[0];
- const evs=Object.fromEntries(S.ev.map(e=>[e.id,e])),B=[],H=(t,c='h2')=>B.push(`<${c}>${ESC(t)}</${c}>`),list=(a)=>a.length?'<ul>'+a.map(x=>`<li>${ESC(x)}</li>`).join('')+'</ul>':'<p class="mut">ไม่มี</p>';
- const arr=v=>Array.isArray(v)?v.filter(Boolean).map(String):v?[String(v)]:[];
- const steps=only?[only]:done,u=D.units.find(x=>x[0]==m.unit),date=new Date().toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
- const title=only?`รายงานความเห็นของ${seat(only)}`:'รายงานต่อประธานบอร์ดที่ปรึกษา';
- B.push(`<div class="cover"><div class="org">เครือแม่โขงสินทรัพย์</div><div class="sub">บอร์ดที่ปรึกษาแม่โขงสินทรัพย์</div><h1>${ESC(title)}</h1><div class="topic">เรื่อง ${ESC(m.goal)}</div>
-  <table class="meta"><tr><th>เลขงาน</th><td>${ESC(m.id)}</td></tr><tr><th>หน่วยงาน</th><td>${ESC(u?u[0]+' '+u[1]:'ทุกหน่วย')}</td></tr><tr><th>ประเภทงาน</th><td>${ESC(D.routes[m.rk][0])}</td></tr><tr><th>วันที่ออกรายงาน</th><td>${ESC(date)}</td></tr><tr><th>สถานะ</th><td>${ESC(m.status)}</td></tr><tr><th>ชั้นความลับ</th><td>ใช้ภายในเครือเท่านั้น</td></tr></table></div>`);
- if(!only&&fin){const e=last(m,fin).env||{};H(m.status=='กำลังทำ'?'1. สรุปล่าสุด (ฉบับระหว่างดำเนินการ งานยังไม่ครบทุกขั้น)':'1. บทสรุปสำหรับประธาน');B.push(`<p class="lead">${ESC(e.summary||'')}</p>`);B.push(...md(bodyOf(last(m,fin).text)));
-  const need=[...new Set(done.flatMap(s=>arr((last(m,s).env||{}).needs_owner)))];H('2. เรื่องที่ประธานต้องตัดสิน');B.push(list(need));
-  const gaps=[...new Set(done.flatMap(s=>arr((last(m,s).env||{}).gaps)))];H('3. ข้อมูลที่ยังขาด');B.push(list(gaps));
-  H('4. ความเห็นของกุนซือรายบุคคล')}
- steps.forEach((s,k)=>{const r=last(m,s);if(!r)return;const e=r.env||{},role=D.steps[s][0];
-  B.push(`<div class="person"><div class="pn">${ESC((only?'':'4.'+(k+1)+' ')+seat(s))}</div><div class="pr">${ESC(ROLEN[role]||'MGT-'+role)} · ขั้น ${ESC(s)} ${ESC(D.steps[s][1])}</div><div class="pm">จัดทำโดย ${ESC(AIN[r.ai]||r.ai)} · ${ESC(r.at)} · ฉบับที่ ${m.steps[s].runs.length}${e.status?' · ผล: '+ESC(e.status):''}</div></div>`);
-  B.push(`<p class="lead">${ESC(e.summary||'')}</p>`);B.push(...md(bodyOf(r.text)));
-  const ev=arr(e.evidence);if(ev.length)B.push('<h3>หลักฐานที่อ้าง</h3>'+list(ev.map(x=>{const id=(x.match(/E-\d+/)||[x])[0],o=evs[id];return o?`${id} ${o.title}${o.asof?' (ณ '+o.asof+')':''}`:x})));
-  const as=arr(e.assumptions);if(as.length)B.push('<h3>สมมติฐาน</h3>'+list(as));
-  const gp=arr(e.gaps);if(gp.length)B.push('<h3>ข้อมูลที่ขาด</h3>'+list(gp));
-  if(e.return_reasons&&arr(e.return_reasons).length)B.push('<h3>เหตุผลที่ส่งกลับแก้</h3>'+list(arr(e.return_reasons)))});
+ const evs=Object.fromEntries(S.ev.map(e=>[e.id,e])),B=[],arr=v=>Array.isArray(v)?v.filter(Boolean).map(String):v?[String(v)]:[];
+ const H2=t=>B.push(`<h2 data-toc="${ESC(t)}">${ESC(t)}</h2>`),list=(a,ol)=>a.length?`<${ol?'ol':'ul'}>`+a.map(x=>`<li>${TAG(ESC(x))}</li>`).join('')+`</${ol?'ol':'ul'}>`:'<p class="mut">— ไม่มี —</p>';
+ const u=D.units.find(x=>x[0]==m.unit),date=thDate(new Date()),partial=m.status=='กำลังทำ';
+ const title=only?`รายงานความเห็นของ${seat(only)}`:'รายงานเสนอประธานบอร์ดที่ปรึกษา';
+ const kind=only?ROLEN[D.steps[only][0]]:'ผลการพิจารณาของสภากุนซือ';
+ B.push(`<div class="cover"><div class="secret">ชั้นความลับ: ใช้ภายใน</div><div class="emb">${EMBLEM}</div><div class="org">เครือแม่โขงสินทรัพย์</div><div class="sub">บอร์ดที่ปรึกษาแม่โขงสินทรัพย์</div>
+  <div class="ttl">${ESC(title)}</div><div class="kind">${ESC(kind)}</div><div class="topic">เรื่อง ${ESC(m.goal)}</div>${partial?'<div class="draft">ฉบับระหว่างดำเนินการ — งานยังไม่ครบทุกขั้น</div>':''}
+  <table class="meta"><tr><th>เลขที่เอกสาร</th><td>${ESC(m.id)}${only?'/'+ESC(only):''}</td></tr><tr><th>หน่วยงาน</th><td>${ESC(u?u[0]+' '+u[1]:'ทุกหน่วยในเครือ')}</td></tr><tr><th>ประเภทงาน</th><td>${ESC(D.routes[m.rk][0])}</td></tr><tr><th>เสนอ</th><td>ประธานบอร์ดที่ปรึกษา</td></tr><tr><th>จัดทำโดย</th><td>สภากุนซือ (MEKONG AI GROWTH TEAM)</td></tr><tr><th>วันที่</th><td>${ESC(date)}</td></tr></table></div>`);
+ B.push('<!--PB-->');
+ if(!only)B.push('<div class="toc"><h2>สารบัญ</h2><div class="tocl"></div></div>','<!--PB-->');
+ if(!only&&fin){const e=last(m,fin).env||{};H2(partial?'1. สรุปล่าสุด':'1. บทสรุปผู้บริหาร');
+  B.push(`<div class="exec"><div class="eh">สาระสำคัญ</div><p>${TAG(ESC(e.summary||''))}</p></div>`);B.push(...md(bodyOf(last(m,fin).text)).map(TAG));
+  H2('2. ประเด็นเสนอเพื่อพิจารณา');B.push(list([...new Set(done.flatMap(s=>arr((last(m,s).env||{}).needs_owner)))],1));
+  H2('3. ข้อมูลที่ยังขาดและต้องจัดหา');B.push(list([...new Set(done.flatMap(s=>arr((last(m,s).env||{}).gaps)))]));
+  H2('4. ความเห็นของกุนซือรายบุคคล');B.push('<p>ส่วนนี้รวบรวมรายงานต้นฉบับของกุนซือแต่ละท่านตามลำดับขั้นงาน โดยไม่ตัดทอนเนื้อหา</p>')}
+ const steps=only?[only]:done;
+ steps.forEach((s,k)=>{const r=last(m,s);if(!r)return;const e=r.env||{},role=D.steps[s][0],no=only?'':`4.${k+1} `;
+  if(!only)B.push('<!--PB-->');
+  B.push(`<div class="person" data-toc="${ESC(no+seat(s)+' · '+D.steps[s][1])}" data-lv="2"><div class="pn">${ESC(no+seat(s))}</div><div class="pr">${ESC(ROLEN[role]||'MGT-'+role)}</div>
+   <table class="pmeta"><tr><th>ขั้นงาน</th><td>${ESC(s)} ${ESC(D.steps[s][1])}</td><th>ผลการส่งงาน</th><td>${ESC(e.status||'-')}</td></tr><tr><th>จัดทำโดย</th><td>${ESC(AIN[r.ai]||r.ai)}</td><th>วันเวลา</th><td>${ESC(r.at)} (ฉบับที่ ${m.steps[s].runs.length})</td></tr></table></div>`);
+  B.push(`<div class="exec"><div class="eh">สรุป</div><p>${TAG(ESC(e.summary||''))}</p></div>`);B.push('<h3>รายละเอียด</h3>');B.push(...md(bodyOf(r.text)).map(TAG));
+  const ev=arr(e.evidence);B.push('<h3>หลักฐานที่อ้างอิง</h3>',list(ev.map(x=>{const id=(x.match(/E-\d+/)||[x])[0],o=evs[id];return o?`${id} ${o.title}${o.asof?' (ข้อมูล ณ '+o.asof+')':''}`:x})));
+  const as=arr(e.assumptions);if(as.length)B.push('<h3>สมมติฐาน</h3>',list(as));
+  const gp=arr(e.gaps);if(gp.length)B.push('<h3>ข้อมูลที่ขาด</h3>',list(gp));
+  const rr=arr(e.return_reasons);if(rr.length)B.push('<h3>เหตุผลที่ส่งกลับแก้</h3>',list(rr))});
+ if(!only)B.push('<!--PB-->');
  const used=[...new Set(steps.flatMap(s=>arr((last(m,s).env||{}).evidence).map(x=>(x.match(/E-\d+/)||[''])[0]).filter(Boolean)))].map(id=>evs[id]).filter(Boolean);
- H(only?'หลักฐานที่ใช้':'5. ทะเบียนหลักฐานที่ใช้');B.push(used.length?'<table><tr><th>รหัส</th><th>หลักฐาน</th><th>แหล่ง</th><th>ข้อมูล ณ</th></tr>'+used.map(e=>`<tr><td>${ESC(e.id)}</td><td>${ESC(e.title)}</td><td>${ESC(e.src||'')}</td><td>${ESC(e.asof||'')}</td></tr>`).join('')+'</table>':'<p class="mut">ไม่ได้อ้างหลักฐานในทะเบียน</p>');
- const subs=m.hist.filter(h=>/ทำแทน ChatGPT ตามคำสั่ง/.test(h.t)).map(h=>h.t),aud=done.filter(s=>D.steps[s][0]=='05').map(s=>`${s} ตรวจโดย ${AIN[last(m,s).ai]||last(m,s).ai}`);
- H(only?'การตรวจและข้อจำกัด':'6. การตรวจและข้อจำกัด');B.push(list([...aud,...subs,'รายงานนี้จัดทำโดย AI จากหลักฐานที่บันทึกในระบบ ตัวเลขทุกตัวต้องตรวจกับแหล่งจริงอย่างน้อย 3 ตัวก่อนสั่งการ','AI ไม่มีอำนาจทำสัญญา สัญญาราคา หรือจ่ายเงินแทนเครือ']));
- B.push(`<div class="sign"><div>ผู้รับรายงาน ...............................................</div><div>(ประธานบอร์ดที่ปรึกษา)</div><div>วันที่ ........./........./.........</div><div style="margin-top:14px">คำสั่งการ .................................................................................................................</div></div>`);
+ only?B.push('<h2>ทะเบียนหลักฐาน</h2>'):H2('5. ทะเบียนหลักฐาน');B.push(used.length?'<table class="grid"><tr><th style="width:12%">รหัส</th><th>หลักฐาน</th><th style="width:24%">แหล่งที่มา</th><th style="width:18%">ข้อมูล ณ</th></tr>'+used.map(e=>`<tr><td>${ESC(e.id)}</td><td>${ESC(e.title)}</td><td>${ESC(e.src||'-')}</td><td>${ESC(e.asof||'-')}</td></tr>`).join('')+'</table>':'<p class="mut">— ไม่ได้อ้างหลักฐานจากทะเบียน —</p>');
+ const subs=m.hist.filter(h=>/ทำแทน ChatGPT ตามคำสั่ง/.test(h.t)).map(h=>h.t),aud=done.filter(s=>D.steps[s][0]=='05').map(s=>`ขั้น ${s} ตรวจโดย ${AIN[last(m,s).ai]||last(m,s).ai}`);
+ only?B.push('<h2>การควบคุมคุณภาพและข้อจำกัด</h2>'):H2('6. การควบคุมคุณภาพและข้อจำกัด');B.push(list([...aud,...subs,'รายงานจัดทำโดย AI จากหลักฐานที่บันทึกในระบบ ตัวเลขทุกตัวต้องตรวจกับแหล่งจริงอย่างน้อย 3 ตัวก่อนสั่งการ','AI ไม่มีอำนาจทำสัญญา สัญญาราคา หรือจ่ายเงินแทนเครือ']));
+ B.push(`<div class="sign"><div class="sh">ความเห็นและข้อสั่งการของประธาน</div><div class="ck">☐ ทราบ &nbsp;&nbsp;&nbsp; ☐ อนุมัติตามเสนอ &nbsp;&nbsp;&nbsp; ☐ อนุมัติโดยมีเงื่อนไข &nbsp;&nbsp;&nbsp; ☐ ไม่อนุมัติ</div><div class="ln"></div><div class="ln"></div><div class="sg">ลงชื่อ ..................................................<br>( .................................................. )<br>ประธานบอร์ดที่ปรึกษา<br>วันที่ ........ / ........ / ........</div></div>`);
  return {B,title}}
-const PDFCSS=`.pg{width:794px;height:1123px;box-sizing:border-box;padding:64px 70px 70px;background:#fff;color:#1a2a20;font:15px/1.75 "Leelawadee UI","Noto Sans Thai","Tahoma",sans-serif;position:relative;overflow:hidden}
-.pg .hd{position:absolute;top:24px;left:70px;right:70px;display:flex;justify-content:space-between;font-size:11px;color:#6b7a6f;border-bottom:1px solid #c8b27a;padding-bottom:4px}
-.pg .ft{position:absolute;bottom:26px;left:70px;right:70px;display:flex;justify-content:space-between;font-size:11px;color:#6b7a6f;border-top:1px solid #e2d8bd;padding-top:4px}
-.pg h1{font-size:28px;line-height:1.4;color:#0c3b2a;margin:26px 0 10px}.pg h2{font-size:19px;color:#0c3b2a;border-bottom:2px solid #c8a24f;padding-bottom:3px;margin:18px 0 8px}
-.pg h3{font-size:15px;color:#24563f;margin:12px 0 4px}.pg h4{font-size:15px;margin:10px 0 2px}.pg p{margin:0 0 8px;text-align:justify}.pg .lead{background:#f6f1e1;border-left:4px solid #c8a24f;padding:8px 12px;font-weight:600}
-.pg ul{margin:0 0 8px;padding-left:22px}.pg li{margin:0 0 3px}.pg table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:13px}.pg th,.pg td{border:1px solid #cfc6a8;padding:4px 7px;text-align:left;vertical-align:top}.pg th{background:#eef0e6}
-.pg .mut{color:#6b7a6f}.pg .cover{padding-top:120px;text-align:center}.pg .org{font-size:22px;font-weight:700;color:#0c3b2a;letter-spacing:1px}.pg .sub{color:#6b7a6f;margin-bottom:60px}
-.pg .topic{font-size:18px;margin:8px auto 50px;max-width:560px}.pg .meta{width:70%;margin:0 auto;font-size:14px}.pg .meta th{width:38%}
-.pg .person{background:#0c3b2a;color:#fff6d9;border-radius:8px;padding:10px 14px;margin:16px 0 8px}.pg .pn{font-size:18px;font-weight:700}.pg .pr{font-size:13px}.pg .pm{font-size:12px;color:#d8cfa9}
-.pg .sign{margin-top:28px;line-height:2.1;padding-left:300px}.pg .cover+*{break-before:page}`;
+const FONTCSS=`@font-face{font-family:"THSarabunNew";src:url(data:font/woff2;base64,/*F400*/) format("woff2");font-weight:400}@font-face{font-family:"THSarabunNew";src:url(data:font/woff2;base64,/*F700*/) format("woff2");font-weight:700}`;
+const PDFCSS=`.pg{width:794px;height:1123px;box-sizing:border-box;padding:94px 76px 80px 113px;background:#fff;color:#111;font:21px/1.38 "THSarabunNew","TH Sarabun New","TH SarabunPSK",sans-serif;position:relative;overflow:hidden}
+.pg .hd{position:absolute;top:34px;left:113px;right:76px;display:flex;justify-content:space-between;font-size:16px;color:#55624f;border-bottom:1px solid #c8a24f;padding-bottom:2px}
+.pg .ft{position:absolute;bottom:30px;left:113px;right:76px;display:flex;justify-content:space-between;font-size:16px;color:#55624f;border-top:1px solid #d9cfae;padding-top:2px}
+.pg h2{font-size:27px;font-weight:700;color:#0c3b2a;margin:6px 0 8px;padding-bottom:2px;border-bottom:2px solid #c8a24f}.pg h3{font-size:22px;font-weight:700;color:#1f4d38;margin:10px 0 2px}.pg h4{font-size:21px;font-weight:700;margin:8px 0 0}
+.pg p{margin:0 0 6px;text-align:justify;text-indent:2.2em}.pg .exec p,.pg li p{text-indent:0}.pg ul,.pg ol{margin:0 0 6px;padding-left:1.6em}.pg li{margin:0 0 1px}.pg li::marker{color:#0c3b2a;font-family:Tahoma,sans-serif;font-size:.7em}
+.pg table{border-collapse:collapse;width:100%;margin:4px 0 10px;font-size:19px;line-height:1.3}.pg th,.pg td{border:1px solid #9fa58f;padding:3px 8px;text-align:left;vertical-align:top}.pg th{background:#e9ede0;font-weight:700}
+.pg .mut{color:#666;text-indent:0}.pg .tg{font-size:16px;font-weight:700;padding:0 5px;border-radius:4px;border:1px solid;white-space:nowrap}.pg .tg.g{color:#17633a;border-color:#7bb08e;background:#eef7f0}.pg .tg.r{color:#a3261c;border-color:#e0a49c;background:#fdf0ee}.pg .tg.a{color:#8a5a00;border-color:#e2c27a;background:#fff7e3}.pg .tg.b{color:#1d4f86;border-color:#9fbbe0;background:#eef4fc}
+.pg .exec{border:1.5px solid #c8a24f;background:#fbf7ea;border-radius:6px;padding:6px 14px 4px;margin:4px 0 10px}.pg .exec .eh{font-weight:700;color:#0c3b2a;font-size:20px}
+.pg .cover{text-align:center;padding-top:10px}.pg .secret{position:absolute;top:40px;right:76px;border:2px solid #a3261c;color:#a3261c;font-weight:700;padding:0 12px;font-size:19px}.pg .emb{width:120px;height:120px;margin:40px auto 10px}
+.pg .org{font-size:34px;font-weight:700;color:#0c3b2a}.pg .sub{font-size:22px;color:#55624f;margin-bottom:46px}.pg .ttl{font-size:40px;font-weight:700;color:#0c3b2a;line-height:1.25}.pg .kind{font-size:24px;color:#1f4d38;margin:4px 0 18px}
+.pg .topic{font-size:26px;font-weight:700;margin:0 auto 14px;max-width:520px;line-height:1.3}.pg .draft{display:inline-block;border:1.5px dashed #a3261c;color:#a3261c;padding:0 12px;margin-bottom:12px}
+.pg .meta{width:84%;margin:26px auto 0;font-size:20px}.pg .meta th{width:32%;background:#f2f0e6}
+.pg .toc .tl{display:flex;gap:6px;margin:0 0 2px}.pg .toc .tl span:nth-child(2){flex:1;border-bottom:1px dotted #888;margin-bottom:8px}.pg .toc .lv2{padding-left:1.6em;font-size:19px}
+.pg .person{background:#0c3b2a;color:#fff7dc;border-radius:6px;padding:6px 14px 8px;margin:0 0 10px}.pg .pn{font-size:27px;font-weight:700;line-height:1.2}.pg .pr{font-size:19px;color:#ead9a2}
+.pg .pmeta{margin:6px 0 0;font-size:17px;background:#fff;color:#111}.pg .pmeta th{width:16%}
+.pg .sign{margin-top:18px;border:1.5px solid #0c3b2a;border-radius:6px;padding:8px 16px 12px}.pg .sh{font-weight:700;font-size:22px;color:#0c3b2a}.pg .ck{margin:4px 0 6px}.pg .ln{border-bottom:1px dotted #777;height:30px}.pg .sg{margin:14px 0 0 300px;line-height:1.7;text-align:center}`;
 async function lib(src,test){if(test())return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('โหลดตัวสร้าง PDF ไม่ได้ ตรวจอินเทอร์เน็ต'));document.head.append(s)})}
 async function makePdf(m,only){await lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',()=>window.html2canvas);await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);
+ if(!document.getElementById('thsf')){const f=document.createElement('style');f.id='thsf';f.textContent=FONTCSS;document.head.append(f)}
+ try{await Promise.all([document.fonts.load('400 21px THSarabunNew','กข'),document.fonts.load('700 21px THSarabunNew','กข')])}catch{}
  const {B,title}=docBlocks(m,only),host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;z-index:-1';const st=document.createElement('style');st.textContent=PDFCSS;host.append(st);document.body.append(host);
- const pages=[],LIM=1123-64-70;let pg,body;
+ const pages=[],LIM=1123-94-80;let pg,body;
  const np=()=>{pg=document.createElement('div');pg.className='pg';body=document.createElement('div');pg.append(body);host.append(pg);pages.push(pg)};np();
- const add=h=>{const t=document.createElement('template');t.innerHTML=h;const n=t.content.firstElementChild;if(!n)return;
-  if(n.classList.contains('cover')){body.append(n);np();return}
-  body.append(n);if(body.offsetHeight<=LIM)return;n.remove();
-  if(/^(P|UL|TABLE)$/.test(n.tagName)&&body.offsetHeight<LIM-120){ // แบ่งย่อหน้ายาวข้ามหน้า
-   const kids=n.tagName=='P'?null:[...n.children];if(kids&&kids.length>1){const a=n.cloneNode(false),b=n.cloneNode(false);body.append(a);const hdr=n.tagName=='TABLE'?kids[0]:null;for(const c of kids){a.append(c);if(body.offsetHeight>LIM){c.remove();b.append(c)}}if(hdr&&b.firstChild!==hdr)b.prepend(hdr.cloneNode(true));np();body.append(b);return}
-   if(!kids){const w=n.innerHTML.split(' '),a=n.cloneNode(false);body.append(a);let k=0;for(;k<w.length;k++){a.innerHTML=w.slice(0,k+1).join(' ');if(body.offsetHeight>LIM){a.innerHTML=w.slice(0,k).join(' ');break}}np();const b=n.cloneNode(false);b.innerHTML=w.slice(k).join(' ');body.append(b);return}}
-  np();body.append(n)};
- B.forEach(add);if(!body.children.length&&pages.length>1){pg.remove();pages.pop()}
- pages.forEach((p,i)=>{const hd=document.createElement('div');hd.className='hd';hd.innerHTML=`<span>เครือแม่โขงสินทรัพย์ · บอร์ดที่ปรึกษา</span><span>${ESC(m.id)} · ใช้ภายใน</span>`;const ft=document.createElement('div');ft.className='ft';ft.innerHTML=`<span>${ESC(title)}</span><span>หน้า ${i+1} / ${pages.length}</span>`;if(i)p.append(hd);p.append(ft)});
- try{await document.fonts?.ready}catch{}
+ const fresh=()=>!body.children.length;
+ const add=h=>{if(h=='<!--PB-->'){if(!fresh())np();return}const t=document.createElement('template');t.innerHTML=h;const n=t.content.firstElementChild;if(!n)return;
+  body.append(n);if(body.offsetHeight<=LIM){if(/^H[234]$/.test(n.tagName)||n.classList.contains('person'))n.dataset.keep=1;return}n.remove();
+  const prev=body.lastElementChild;if(prev&&prev.dataset.keep){prev.remove();np();body.append(prev);body.append(n);if(body.offsetHeight<=LIM)return;n.remove()}
+  if(/^(P|UL|OL|TABLE)$/.test(n.tagName)&&body.offsetHeight<LIM-90){const kids=n.tagName=='P'?null:[...n.children[0]?.tagName=='TBODY'?n.children[0].children:n.children];
+   if(kids&&kids.length>1){const a=n.cloneNode(false),b=n.cloneNode(false);body.append(a);const hdr=n.tagName=='TABLE'?kids[0]:null;for(const c of kids){if(b.children.length){b.append(c);continue}a.append(c);if(body.offsetHeight>LIM){c.remove();b.append(c)}}
+    if(n.tagName=='OL')b.start=a.children.length+(+n.start||1);if(hdr&&b.firstElementChild!==hdr)b.prepend(hdr.cloneNode(true));if(!a.children.length||a.children.length==1&&hdr)a.remove();np();body.append(b);return}
+   if(!kids){const w=n.innerHTML.split(' '),a=n.cloneNode(false);body.append(a);let k=0;for(;k<w.length;k++){a.innerHTML=w.slice(0,k+1).join(' ');if(body.offsetHeight>LIM){a.innerHTML=w.slice(0,k).join(' ');break}}np();const b=n.cloneNode(false);b.innerHTML=w.slice(k).join(' ');b.style.textIndent='0';body.append(b);return}}
+  if(!fresh())np();body.append(n)};
+ B.forEach(add);if(fresh()&&pages.length>1){pg.remove();pages.pop()}
+ const toc=host.querySelector('.tocl');if(toc){const items=[];pages.forEach((p,i)=>p.querySelectorAll('[data-toc]').forEach(x=>{if(!items.some(y=>y[0]==x.dataset.toc))items.push([x.dataset.toc,i+1,x.dataset.lv])}));
+  toc.innerHTML=items.map(([t,p,lv])=>`<div class="tl ${lv?'lv2':''}"><span>${ESC(t)}</span><span></span><span>${p}</span></div>`).join('')}
+ pages.forEach((p,i)=>{if(!i)return;const hd=document.createElement('div');hd.className='hd';hd.innerHTML=`<span>เครือแม่โขงสินทรัพย์ · บอร์ดที่ปรึกษา</span><span>เลขที่ ${ESC(m.id)}${only?'/'+ESC(only):''}</span>`;const ft=document.createElement('div');ft.className='ft';ft.innerHTML=`<span>เอกสารใช้ภายใน · ${ESC(title)}</span><span>หน้า ${i+1} จาก ${pages.length}</span>`;p.append(hd,ft)});
  const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true});
  for(let i=0;i<pages.length;i++){const c=await window.html2canvas(pages[i],{scale:1.75,backgroundColor:'#ffffff',logging:false});if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.85),'JPEG',0,0,595.28,841.89,undefined,'FAST')}
  pdf.setProperties({title:`${title} ${m.id}`,subject:m.goal,author:'บอร์ดที่ปรึกษาแม่โขงสินทรัพย์',creator:'สภากุนซือออนไลน์'});
