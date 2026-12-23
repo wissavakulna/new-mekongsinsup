@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Wheat, Sprout, ChevronDown, Languages, Check, Coins, Settings, Gamepad2 } from "lucide-react";
+import { Wheat, Sprout, ChevronDown, Languages, Check, Coins, Settings, Gamepad2, Bot } from "lucide-react";
 import Logo from "./Logo";
 import { useLanguage, languages } from "../contexts/LanguageContext";
 
@@ -40,6 +40,7 @@ export default function Navbar() {
     { name: t.riceMill, href: "/dashboard/mill", icon: <Wheat size={16} /> },
     { name: "จัดการข้อมูลสีข้าว", href: "https://mekong-ricemill-by-claud.web.app/admin", icon: <Settings size={16} /> },
     { name: "ระบบคุมงบประมาณและบุคลากรโรงสี (ERP Panel)", href: "/dashboard/erp", icon: <Coins size={16} /> },
+    { name: "สภากุนซือ AI (สำหรับผู้บริหาร)", href: "https://claude.ai/artifact/XzYea1AWWKB9HnavJQRLQg", icon: <Bot size={16} /> },
   ];
 
   return (
