@@ -116,20 +116,24 @@ function accept(m,text){
   if(m.steps[t].returns>2){m.status='หยุด';note(m,`${t} ถูกส่งกลับเกิน 2 ครั้ง เจ้าของต้องดู`);return 'หยุด: ส่งกลับเกิน 2 ครั้ง'}return `ส่งกลับไปแก้ที่ ${t}`}
  if(!current(m)){m.status='รอเจ้าของ';note(m,'ครบทุกขั้น รอเจ้าของตัดสินใจ');return 'ครบทุกขั้นแล้ว รอคุณตัดสินใจ'}
  return 'รับแล้ว ไปขั้น '+current(m)}
-let RUN=null;
-async function askClaude(text,sig){const sm=await window.claude?.use?.('sample');if(!sm)stop('หน้านี้เรียก Claude ไม่ได้ ใช้วิธีคัดลอกวางแทน');
- try{const r=await sm(text,{signal:sig,cache:false});if(r.truncated)stop('คำตอบของ Claude ถูกตัด ลองใหม่หรือใช้คัดลอกวาง');return r.text}
- catch(e){if(e instanceof Stop)throw e;if(e?.name=='AbortError')stop('หยุดแล้ว งานเดิมยังอยู่');stop(e?.code=='rate_limited'?'ใช้ Claude ถี่เกินไป รอสักครู่แล้วกดทำต่อ':e?.code=='not_granted'?'ยังไม่ได้อนุญาตให้หน้านี้เรียก Claude':'Claude ตอบไม่ได้: '+(e?.message||e))}}
-async function runClaude(m){if(RUN)return;RUN=new AbortController();const out=[];draw();
+let RUN=null,PROG=null,TICK=null;const LIMIT=300;
+const progText=()=>{if(!PROG)return'';const t=Math.round((Date.now()-PROG.t0)/1000);return PROG.n?`Claude กำลังเขียน ${PROG.step} · ${PROG.n.toLocaleString()} ตัวอักษร · ${t} วินาที`:`ส่งงาน ${PROG.step} ให้ Claude แล้ว รอเริ่มตอบ · ${t} วินาที`+(t>20?' (ครั้งแรกอาจมีหน้าต่างขออนุญาต ให้กดอนุญาต)':'')};
+async function askClaude(text,sig,step){PROG={step,t0:Date.now(),n:0};
+ const sm=await Promise.race([window.claude?.use?.('sample'),new Promise(r=>setTimeout(()=>r(null),20000))]);if(!sm)stop('หน้านี้เรียก Claude ไม่ได้ ใช้วิธีคัดลอกวางแทน');
+ const tm=setTimeout(()=>RUN&&RUN.abort('timeout'),LIMIT*1000);
+ try{const ab=new Promise((_,no)=>sig.addEventListener('abort',()=>no(Object.assign(new Error('abort'),{name:'AbortError'})),{once:true}));const r=await Promise.race([sm(text,{signal:sig,cache:false,onText:({text:x})=>{if(PROG)PROG.n=(x||'').length}}),ab]);if(r.truncated)stop('คำตอบของ Claude ถูกตัด ลองใหม่หรือใช้คัดลอกวาง');return r.text}
+ catch(e){if(e instanceof Stop)throw e;if(e?.name=='AbortError'||sig.aborted)stop(sig.reason=='timeout'?`Claude ไม่ตอบภายใน ${LIMIT/60} นาที หยุดไว้ก่อน กดให้ทำต่อเพื่อลองใหม่ หรือใช้คัดลอกวาง`:'หยุดแล้ว งานเดิมยังอยู่');
+ stop(e?.code=='rate_limited'?'ใช้ Claude ถี่เกินไป รอสักครู่แล้วกดทำต่อ':e?.code=='not_granted'?'ยังไม่ได้อนุญาตให้หน้านี้เรียก Claude':'Claude ตอบไม่ได้: '+(e?.message||e))}finally{clearTimeout(tm)}}
+async function runClaude(m){if(RUN)return;RUN=new AbortController();const out=[];draw();TICK=setInterval(()=>{const p=document.getElementById('prog');if(p)p.textContent=progText()},1000);
  try{while(m.status=='กำลังทำ'){const s=current(m);if(!s)break;const [role,name]=D.steps[s];
    if(role=='05'){out.push(`ถึงขั้น ${s} ผู้ตรวจอิสระ ใช้ ChatGPT แบบคัดลอกวางด้านล่าง`);break}
-   say(`Claude กำลังทำ ${s} ${name} ...`);const pr=build(m,s,'claude');save();let a=await askClaude(pr,RUN.signal),r;
+   say(`Claude กำลังทำ ${s} ${name} ...`);const pr=build(m,s,'claude');save();let a=await askClaude(pr,RUN.signal,s),r;
    try{r=accept(m,a)}catch(e){if(!(e instanceof Stop))throw e;say(`ซองไม่ผ่าน (${e.message}) ให้ Claude แก้หนึ่งครั้ง`);
-    a=await askClaude(pr+`\n\n[คำตอบก่อนหน้าไม่ผ่านด่านตรวจ: ${e.message}]\nตอบใหม่ทั้งหมด และปิดท้ายด้วยซอง JSON ตามแบบ คง packet_id เดิม`,RUN.signal);r=accept(m,a)}
+    a=await askClaude(pr+`\n\n[คำตอบก่อนหน้าไม่ผ่านด่านตรวจ: ${e.message}]\nตอบใหม่ทั้งหมด และปิดท้ายด้วยซอง JSON ตามแบบ คง packet_id เดิม`,RUN.signal,s+' (แก้)');r=accept(m,a)}
    save();out.push(`${s}: ${r}`);draw()}
   say(out.join('\n')||'ไม่มีขั้นให้ทำ')}
  catch(e){if(e instanceof Stop)say((out.length?out.join('\n')+'\n':'')+e.message,1);else{say('เกิดข้อผิดพลาด: '+e.message,1)}}
- finally{RUN=null;save();draw()}}
+ finally{RUN=null;PROG=null;clearInterval(TICK);save();draw()}}
 function newMission(f){
  const goal=noPii(f.goal.trim());if(goal.length<8)stop('พิมพ์โจทย์ให้ชัดอย่างน้อยหนึ่งประโยค');
  if(S.ms.some(m=>m.goal==goal&&m.unit==f.unit&&['กำลังทำ','รอเจ้าของ'].includes(m.status)))stop('มีโจทย์เดียวกันค้างอยู่');
@@ -190,7 +194,7 @@ function one(m){const s=current(m),out=[];
   Object.entries(AIN).forEach(([k,v])=>ai.append(el('option',{value:k,textContent:v})));ai.value=m.pend?.step==s?m.pend.ai:(role=='05'?'chatgpt':'claude');
   const st=m.steps[s];
   out.push(el('div',{className:'card'},el('h2',{textContent:`ขั้นที่ทำอยู่: ${s} ${name}`}),el('p',{className:'mut',textContent:`ผู้รับ MGT-${role}${gate?' · เป็นด่านตรวจ':''}${st.why?' · ต้องแก้: '+st.why:''}`}),
-   role!='05'&&el('div',{},RUN?btn('หยุด Claude',()=>RUN.abort()):btn('ให้ Claude ทำต่ออัตโนมัติ',()=>runClaude(m),'p'),el('p',{className:'mut',textContent:'Claude ทำทีละขั้นจนถึงขั้นผู้ตรวจ MGT-05 แล้วหยุดรอ ChatGPT ใช้โควตา Claude ของคุณ'})),
+   role!='05'&&el('div',{},RUN&&el('p',{id:'prog',className:'msg ok',role:'status',textContent:progText()}),RUN?btn('หยุด Claude',()=>RUN.abort()):btn('ให้ Claude ทำต่ออัตโนมัติ',()=>runClaude(m),'p'),el('p',{className:'mut',textContent:'Claude ทำทีละขั้นจนถึงขั้นผู้ตรวจ MGT-05 แล้วหยุดรอ ChatGPT ใช้โควตา Claude ของคุณ'})),
    el('h3',{textContent:role=='05'?'ขั้นนี้ให้ ChatGPT ตรวจ':'หรือคัดลอกวางเอง'}),
    el('label',{textContent:'ส่งให้ใครทำ',htmlFor:'ai'}),ai,
    btn('1. คัดลอกชุดงาน',e=>{try{const t=build(m,s,ai.value);save();pre.textContent=t;pre.hidden=false;copy(t,e.target);say(`คัดลอกชุดงาน ${s} แล้ว เปิดแชตใหม่ใน ${AIN[ai.value]} แล้ววาง`)}catch(x){if(x instanceof Stop)say(x.message,1);else throw x}},'p'),pre,
