@@ -90,6 +90,7 @@ function build(m,s,ai){
  if(gate)Object.assign(env,{return_to:bk.length?'หนึ่งใน '+bk.join(', '):'',return_reasons:['จุดที่ผิด + หลักฐาน + สิ่งที่ต้องเห็นในฉบับใหม่']});
  const B=[`[ใบงาน]\nเลขงาน ${m.id} | ขั้น ${s} ${name} | ฉบับที่ ${st.runs.length+1} | ผู้รับ MGT-${role}\nหน่วย: ${u?u[0]+' '+u[1]+' สถานะ '+u[2]:'ทุกหน่วย'}\nโจทย์จากเจ้าของ: ${m.goal}\nสิ่งที่ต้องส่ง: ${deliver}\nค่าใช้จ่ายเพิ่ม 0 บาท ห้ามลงมือภายนอก ไม่ค้นเว็บเว้นแต่ใบงานสั่ง`];
  if(S.pii&&S.pii.on)B.push(role=='06'?'[ข้อมูลบุคคล] ห้ามใส่ชื่อ เบอร์โทร หรือพิกัดแปลงของลูกค้าในสื่อ ภาพ หรือข้อความทุกชนิด':'[ข้อมูลบุคคล] เจ้าของอนุญาตให้ใช้ชื่อ เบอร์โทร และพิกัดแปลงเพื่อวิเคราะห์ภายในเท่านั้น ห้ามนำไปใส่ในสื่อ โพสต์ หรือข้อความถึงลูกค้า');
+ B.push(['DRAFT','FINAL','W-COUNCIL'].includes(s)?'[ความยาว] เขียนกระชับ เนื้องานไม่เกินราว 900 คำ ไม่รวมซอง ตัดคำเกริ่นและการทวนโจทย์':'[ความยาว] เขียนกระชับ เนื้องานไม่เกินราว 600 คำ ไม่รวมซอง ตัดคำเกริ่น การทวนโจทย์ และหัวข้อที่ไม่มีเนื้อหา ใช้ตารางเฉพาะที่จำเป็น');
  if(st.sub&&ai=='claude')B.push(role=='05'?'[ผู้ตรวจค่ายเดียวกัน] เจ้าของสั่งให้ Claude ตรวจแทน ChatGPT ครั้งนี้ ให้ตรวจเหมือนคนนอกที่ไม่เคยเห็นงานนี้ ตรวจตัวเลขกับหลักฐานทีละตัว หาจุดอ่อนอย่างน้อย 3 ข้อ ถ้าสงสัยให้ส่งกลับ อย่าเห็นด้วยเพราะเป็นงานของค่ายเดียวกัน':'[ทำแทน ChatGPT] ขั้นนี้ทำได้แค่ข้อความ ไม่มีภาพ ให้เขียนบท คำบรรยาย และอธิบายภาพที่ควรทำทีละภาพ ให้ทีมหรือ ChatGPT ทำภาพภายหลัง');
  if(role=='06'&&ai=='chatgpt')B.push('[งานผลิตสื่อในแชตนี้] ถ้าใบสั่งต้องการภาพหรือกราฟิก ให้สร้างภาพในแชตนี้ได้เลย แล้วในคำตอบให้ระบุชื่อไฟล์ คำบรรยาย และข้อความทุกตัวที่อยู่ในภาพแต่ละภาพ เพื่อให้ผู้ตรวจตรวจได้ ภาพต้องไม่ทำให้เข้าใจว่าเป็นภาพลูกค้าหรือแปลงจริง วิดีโอทำได้เฉพาะบทและสตอรีบอร์ด หรือคลิปภาพประกอบที่ไม่ใช่ภาพจริง');
  if(m.camp)B.push(`[บันทึกศึก — เจ้าของคือแม่ทัพ คุณคือกุนซือ ผู้ตัดสินใจคือแม่ทัพเท่านั้น]\nชนะเมื่อ: ${m.camp.win}\nถอยเมื่อ: ${m.camp.retreat}\nกำหนด: ${m.camp.deadline}\nผลจริงรอบก่อน: ${m.camp.prev||'ยังไม่มี รอบแรก'}`);
@@ -128,11 +129,11 @@ function accept(m,text){
  if(!current(m)){m.status='รอเจ้าของ';note(m,'ครบทุกขั้น รอเจ้าของตัดสินใจ');return 'ครบทุกขั้นแล้ว รอคุณตัดสินใจ'}
  return 'รับแล้ว ไปขั้น '+current(m)}
 let RUN=null,PROG=null,TICK=null;const LIMIT=900;
-const progText=()=>{if(!PROG)return'';const t=Math.round((Date.now()-PROG.t0)/1000);return PROG.n?`Claude กำลังเขียน ${PROG.step} · ${PROG.n.toLocaleString()} ตัวอักษร · ${t} วินาที`:`ส่งงาน ${PROG.step} ให้ Claude แล้ว รอเริ่มตอบ · ${t} วินาที`+(t>20?' (ครั้งแรกอาจมีหน้าต่างขออนุญาต ให้กดอนุญาต)':'')};
-async function askClaude(text,sig,step){PROG={step,t0:Date.now(),n:0};
+const progText=()=>{if(!PROG)return'';const t=Math.round((Date.now()-PROG.t0)/1000),ks=Object.keys(PROG.n),tot=ks.reduce((a,k)=>a+PROG.n[k],0),who=ks.length>1?`${ks.length} ขั้นพร้อมกัน (${ks.join(', ')})`:ks[0]||'';return tot?`Claude กำลังเขียน ${who} · ${tot.toLocaleString()} ตัวอักษร · ${t} วินาที`:`ส่งงาน ${who} ให้ Claude แล้ว รอเริ่มตอบ · ${t} วินาที`+(t>20?' (ครั้งแรกอาจมีหน้าต่างขออนุญาต ให้กดอนุญาต)':'')};
+async function askClaude(text,sig,step){if(!PROG)PROG={t0:Date.now(),n:{}};PROG.n[step]=0;
  const sm=await Promise.race([window.claude?.use?.('sample'),new Promise(r=>setTimeout(()=>r(null),20000))]);if(!sm)stop('หน้านี้เรียก Claude ไม่ได้ ใช้วิธีคัดลอกวางแทน');
  const tm=setTimeout(()=>RUN&&RUN.abort('timeout'),LIMIT*1000);
- try{const ab=new Promise((_,no)=>sig.addEventListener('abort',()=>no(Object.assign(new Error('abort'),{name:'AbortError'})),{once:true}));const r=await Promise.race([sm(text,{signal:sig,cache:false,onText:({text:x})=>{if(PROG)PROG.n=(x||'').length}}),ab]);if(r.truncated)stop('คำตอบของ Claude ถูกตัด ลองใหม่หรือใช้คัดลอกวาง');return r.text}
+ try{const ab=new Promise((_,no)=>sig.addEventListener('abort',()=>no(Object.assign(new Error('abort'),{name:'AbortError'})),{once:true}));const r=await Promise.race([sm(text,{signal:sig,cache:false,onText:({text:x})=>{if(PROG)PROG.n[step]=(x||'').length}}),ab]);if(r.truncated)stop('คำตอบของ Claude ถูกตัด ลองใหม่หรือใช้คัดลอกวาง');if(PROG)delete PROG.n[step];return r.text}
  catch(e){if(e instanceof Stop)throw e;if(e?.name=='AbortError'||sig.aborted)stop(sig.reason=='timeout'?`Claude ไม่ตอบภายใน ${LIMIT/60} นาที หยุดไว้ก่อน กดให้ทำต่อเพื่อลองใหม่ หรือใช้คัดลอกวาง`:'หยุดแล้ว งานเดิมยังอยู่');
  stop(e?.code=='rate_limited'?'ใช้ Claude ถี่เกินไป รอสักครู่แล้วกดทำต่อ':e?.code=='not_granted'?'ยังไม่ได้อนุญาตให้หน้านี้เรียก Claude':'Claude ตอบไม่ได้: '+(e?.message||e))}finally{clearTimeout(tm)}}
 // ---------- รายงาน PDF ----------
@@ -266,12 +267,16 @@ function chair(m){const done=m.route.filter(s=>last(m,s));const fin=done[done.le
 async function runClaude(m){if(RUN)return;RUN=new AbortController();const out=[];draw();TICK=setInterval(()=>{const p=document.getElementById('prog');if(p)p.textContent=progText()},1000);
  try{while(m.status=='กำลังทำ'){const s=current(m);if(!s)break;const [role,name]=D.steps[s];
    if(who(m,s)!='claude'){out.push(`ถึงขั้น ${s} ${name} ให้ ChatGPT ทำ คัดลอกชุดงานด้านล่างไปวางใน ChatGPT`);break}
-   if(who0(m,s)!='claude'&&!m.steps[s].sub){m.steps[s].sub=true;note(m,`โหมดอัตโนมัติ: Claude ทำ ${s} แทน ChatGPT`)}
-   say(`Claude กำลังทำ ${s} ${name} ...`);const pr=build(m,s,'claude');save();let a=await askClaude(pr,RUN.signal,s),r;
-   try{r=accept(m,a)}catch(e){if(!(e instanceof Stop))throw e;say(`ซองไม่ผ่าน (${e.message}) ให้ Claude แก้หนึ่งครั้ง`);
-    a=await askClaude(pr+`\n\n[คำตอบก่อนหน้าไม่ผ่านด่านตรวจ: ${e.message}]\nตอบใหม่ทั้งหมด และปิดท้ายด้วยซอง JSON ตามแบบ คง packet_id เดิม`,RUN.signal,s+' (แก้)');r=accept(m,a)}
-   if(m.steps[s].sub){delete m.steps[s].sub;note(m,`${s} Claude ทำแทน ChatGPT ตามคำสั่งเจ้าของ`+(role=='05'?' ผู้ตรวจอยู่ค่ายเดียวกับผู้ทำ ความเป็นอิสระของการตรวจลดลง':' ได้แค่ข้อความ ยังไม่มีภาพ'))}
-   save();out.push(`${s}: ${r}`);draw()}
+   const B=[s];if(!D.steps[s][4])for(const t of m.route.slice(m.route.indexOf(s)+1)){if(B.length>=3||m.steps[t].state=='รับแล้ว'||D.steps[t][4]||who(m,t)!='claude'||!D.steps[t][2].filter(x=>m.route.includes(x)).every(x=>m.steps[x].state=='รับแล้ว'))break;B.push(t)}
+   for(const t of B)if(who0(m,t)!='claude'&&!m.steps[t].sub){m.steps[t].sub=true;note(m,`โหมดอัตโนมัติ: Claude ทำ ${t} แทน ChatGPT`)}
+   say(B.length>1?`Claude ทำ ${B.join(', ')} พร้อมกัน ...`:`Claude กำลังทำ ${s} ${name} ...`);PROG=null;
+   const job=B.map(t=>{const pr=build(m,t,'claude'),k=m.pend;return {t,pr,k}});save();
+   const res=await Promise.allSettled(job.map(async j=>{const t=j.t,role=D.steps[t][0];let a=await askClaude(j.pr,RUN.signal,t),r;
+    try{m.pend=j.k;r=accept(m,a)}catch(e){if(!(e instanceof Stop))throw e;say(`${t} ซองไม่ผ่าน (${e.message}) ให้ Claude แก้หนึ่งครั้ง`);
+     a=await askClaude(j.pr+`\n\n[คำตอบก่อนหน้าไม่ผ่านด่านตรวจ: ${e.message}]\nตอบใหม่ทั้งหมด และปิดท้ายด้วยซอง JSON ตามแบบ คง packet_id เดิม`,RUN.signal,t+' (แก้)');m.pend=j.k;r=accept(m,a)}
+    if(m.steps[t].sub){delete m.steps[t].sub;note(m,`${t} Claude ทำแทน ChatGPT ตามคำสั่งเจ้าของ`+(role=='05'?' ผู้ตรวจอยู่ค่ายเดียวกับผู้ทำ ความเป็นอิสระของการตรวจลดลง':' ได้แค่ข้อความ ยังไม่มีภาพ'))}
+    save();out.push(`${t}: ${r}`);draw();return r}));
+   m.pend=null;const bad=res.find(x=>x.status=='rejected');if(bad)throw bad.reason}
   if(m.status=='รอเจ้าของ'){out.push('รายงานถึงท่านประธานพร้อมแล้ว อยู่ด้านล่าง กดฟังสรุปด้วยเสียงได้');if(S.mail&&S.automail!==false&&!m.mailed)setTimeout(()=>{const b=document.createElement('button');mailChair(m,chair(m),b)},300)}say(out.join('\n')||'ไม่มีขั้นให้ทำ')}
  catch(e){if(e instanceof Stop)say((out.length?out.join('\n')+'\n':'')+e.message,1);else{say('เกิดข้อผิดพลาด: '+e.message,1)}}
  finally{RUN=null;PROG=null;clearInterval(TICK);save();draw()}}
